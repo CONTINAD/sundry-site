@@ -98,6 +98,11 @@ const SHAPE = [
 		/inbox|send|valid|verif|message/i
 	],
 	[
+		/\b(text|message) (a|an|my|the|someone|somebody|him|her|them)\b|\bsend\b.*\b(sms|texts?|text messages?)\b/,
+		/send.{0,40}(sms|text|message)/i,
+		/inbox|^(list|get|read|check)|e-?mail/i
+	],
+	[
 		/\b(music|songs?|jingle|soundtrack)\b/,
 		/music gen|generate.{0,30}(music|song|track)|(text|prompt)[- ]to[- ](music|song)|\bsongs?\b|\bmusic\b/i,
 		/video|lyrics|search|playlist|chart|lobby/i
@@ -228,7 +233,7 @@ const HINT = [
 	[
 		"phone",
 		9,
-		/\b(phone|sms|text messages?|call (a|the|someone|up)|voicemail|inbox|e-?mails?|mailbox|fax|letter|postcard|verification code|otp)\b/
+		/\b(phone|sms|text messages?|text (?:a|an|my|the|someone|somebody|him|her|them) (?!file|model|document|summary|editor)|call (a|the|someone|up)|voicemail|inbox|e-?mails?|mailbox|fax|letter|postcard|verification code|otp)\b/
 	],
 	[
 		"sandboxes",
@@ -514,6 +519,7 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 			idf: Math.log(1 + n / (known === 1e400 ? n : known))
 		};
 	});
+	const today = Math.floor(Date.now() / 864e5);
 	const main = terms.filter((t) => !t.side), weight = main.reduce((s, t) => s + Math.min(t.idf, 4), 0), shapes = SHAPE.filter(([q]) => q.test(asked)), must = MUST.filter(([q]) => q.test(asked)), rows = [];
 	const strange = terms.filter((t) => t.all.every((x) => !df.has(x)) && !PLACE.test(t.w) && !l.place?.split(" ").includes(t.w)).length, loose = !k && !must.length && !shapes.length;
 	const nothingKnown = terms.length > 0 && !main.length && !must.length && !kind && !k;
@@ -564,7 +570,7 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		if (o.start === "alone") s += 1;
 		if (l.place && o.kind === "people" && o.spec?.city && `${o.spec.city} ${o.spec.country}`.toLowerCase().includes(l.place)) s += 12;
 		if (o.kind === "models") {
-			const age = (Date.now() / 1e3 - (o.spec?.born ?? 0)) / 86400 / 30;
+			const age = (today - (o.spec?.born ?? 0) / 86400) / 30;
 			s += Math.max(0, 6 - age * .5) + (o.spec?.calls ? 1 : 0) + (/claude|gpt|gemini|llama|qwen|deepseek|mistral|kimi|grok|glm/i.test(o.name) ? 4 : 0) - (/uncensored|abliterated|heretic|nsfw/i.test(o.name) ? 9 : 0);
 		}
 		if (c == null) s -= 3;
@@ -589,7 +595,7 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		return r.fits && (BY_LIMIT.has(r.o.kind) || !twin.has(id) && twin.add(id));
 	}), close = !good.length && rows.length > 0, use = close ? rows : good;
 	const byPrice = k === "gpus" || k === "domains" || l.cheap;
-	use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (l.cheap && terms.length > 1 ? Math.sign(Math.round((b.s - a.s) / 9)) : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : (a, b) => b.s - a.s || (a.c ?? 1e9) - (b.c ?? 1e9));
+	use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (l.cheap && terms.length > 1 ? Math.sign(Math.round((b.s - a.s) / 9)) : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : (a, b) => Math.round(b.s * 10) - Math.round(a.s * 10) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.s - a.s);
 	const seen = /* @__PURE__ */ new Map(), out = [], floor = byPrice || BY_LIMIT.has(k) ? -1e400 : (use[0]?.s ?? 0) * .55;
 	for (const r of use) {
 		if (r.s < floor || close && out.length >= 2) break;
@@ -1161,10 +1167,16 @@ const KEYED = [{
 	},
 	annotations: { readOnlyHint: true }
 }];
+const idsOf = (r) => r.needs.map((n) => ({
+	need: n.need,
+	ids: (n.offers ?? []).map((o) => o.id)
+}));
 const DO = {
-	sundry_ask: (a) => {
+	sundry_ask: (a, me) => {
 		if (!a.need) throw new Say("Say what you need, for example \"a phone number that can get SMS\".");
-		return answer(a.need, a);
+		const r = answer(a.need, a);
+		me?.book.asked(me.agent, idsOf(r));
+		return r;
 	},
 	sundry_open: async (a) => await open(a.id) ?? { error: "No offer with that id. Ask first with sundry_ask." },
 	sundry_use: async (a, me) => {

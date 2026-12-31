@@ -1,0 +1,1 @@
+var e=e=>e==null?`Ask`:e===0?`Free`:e>=100?`$`+Math.round(e).toLocaleString(`en-US`):e>=1?`$`+e.toFixed(2).replace(/\.00$/,``):e>=.01?`$`+e.toFixed(3).replace(/0$/,``):`$`+ +e.toPrecision(2);export{e as t};

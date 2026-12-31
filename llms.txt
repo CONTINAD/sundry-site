@@ -1,35 +1,57 @@
 # Sundry
 
-> Ask for anything an AI agent needs and get real offers with the price each seller gives. 14398 offers from 6272 sellers. Made 2026-12-31T02:57:34.653Z.
+> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,867 offers from 6,623 sellers, list made 2026-12-31T09:43:50.062Z.
 
-Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account.
+Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account. No key and no account to ask.
 
-## Fastest way in: MCP
-Download https://continad.github.io/sundry-site/sundry.mjs (one file, no packages, needs Node 20) and add it from the folder you saved it in:
+## Connect over MCP
+One file, no packages, needs Node 20 or newer. It runs on your computer and reads the list from this site.
 
-    claude mcp add --scope user sundry -- node "$PWD/sundry.mjs"
+Mac and Linux:
 
-Tools: sundry_ask (plain words in, offers out), sundry_open (exact call and a fresh price check), sundry_use (run a free MCP tool), sundry_kinds.
+    curl -o ~/sundry.mjs https://continad.github.io/sundry-site/sundry.mjs
+    claude mcp add --scope user sundry -- node ~/sundry.mjs
 
-## Or plain HTTP
-- [Everything](https://continad.github.io/sundry-site/api/catalogue.json): {made, sources, offers[]}
+Windows PowerShell:
+
+    curl.exe -o "$HOME\sundry.mjs" https://continad.github.io/sundry-site/sundry.mjs
+    claude mcp add --scope user sundry -- node "$HOME\sundry.mjs"
+
+Codex: codex mcp add sundry -- node ~/sundry.mjs
+Gemini CLI: gemini mcp add --scope user sundry node ~/sundry.mjs
+Claude Desktop, Cursor, VS Code: run "node ~/sundry.mjs setup desktop", "setup cursor" or "setup vscode". It prints the lines to paste and where they go.
+Any other client: start "node" with the full path of sundry.mjs as its only argument, over stdio.
+
+## The tools
+- sundry_ask(need, kind?, max_price_usd?, no_account?, limit?): Find something you need but do not have, with real prices: an AI model, a GPU, a server, a place to run code, a browser, web search, data, a phone number, SMS, email, a person, transcription, pictures, video, voice, storage, a domain, a way to pay, or a free MCP tool.
+- sundry_open(id, input?, tool?): How to start using one offer from sundry_ask: the exact address, the input it takes and the steps.
+- sundry_use(id, tool, input?): Run one tool of a free MCP server from Sundry, without installing it.
+- sundry_kinds(): The kinds of things on Sundry, how many offers each has, and when the list was made.
+
+One round is sundry_ask, then sundry_open with an id from the answer. For a free tool server sundry_use runs it. For anything else sundry_open gives the address, the input and the steps, and you call the seller yourself.
+
+## Or read the files
+Plain JSON, no key. One file for each kind, each {made, kind, offers[]}.
+- [Everything](https://continad.github.io/sundry-site/api/catalogue.json): {made, sources, offers[]}, about 11 MB
 - [Kinds and sources](https://continad.github.io/sundry-site/api/kinds.json)
-- [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5502 offers, 25 an agent can start alone
-- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 103 offers, 0 an agent can start alone
+- [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5,504 offers, 26 an agent can start alone
+- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 102 offers, 0 an agent can start alone
 - [Code sandboxes](https://continad.github.io/sundry-site/api/kinds/sandboxes.json): 21 offers, 18 an agent can start alone
 - [Browsers](https://continad.github.io/sundry-site/api/kinds/browsers.json): 34 offers, 32 an agent can start alone
-- [Web search](https://continad.github.io/sundry-site/api/kinds/search.json): 192 offers, 190 an agent can start alone
-- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2148 offers, 2146 an agent can start alone
-- [People](https://continad.github.io/sundry-site/api/kinds/people.json): 4 offers, 2 an agent can start alone
-- [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 53 offers, 49 an agent can start alone
-- [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 93 offers, 93 an agent can start alone
-- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 30 offers, 7 an agent can start alone
+- [Web search](https://continad.github.io/sundry-site/api/kinds/search.json): 200 offers, 198 an agent can start alone
+- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2,257 offers, 2,244 an agent can start alone
+- [People](https://continad.github.io/sundry-site/api/kinds/people.json): 7 offers, 2 an agent can start alone
+- [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 57 offers, 50 an agent can start alone
+- [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 95 offers, 93 an agent can start alone
+- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 52 offers, 8 an agent can start alone
 - [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 637 offers, 7 an agent can start alone
-- [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 8 offers, 8 an agent can start alone
-- [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5573 offers, 5569 an agent can start alone
+- [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 9 offers, 8 an agent can start alone
+- [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5,892 offers, 5,888 an agent can start alone
 
-## One offer
-id, kind, name, by (seller), what, price {usd or null when the seller prices each request, unit}, start ("alone" = no account needed, "account" = a person has to sign up first), how {type: x402 | mpp | mcp | api | link, method, url, docs, needs}, checked (when the price was read), up (what it answered when we knocked), source.
+Asking in a sentence over HTTP, agent keys and an MCP web address need our own server and are not open yet.
+
+## One offer in these files
+id, kind, name, by (seller), what, price {usd, null when the seller prices each request, and unit}, start ("alone": no account needed, "account": a person has to sign up first), how {type: x402, mpp, mcp, api or link, method, url, docs, needs}, checked (when the price was read), up (what it answered when we knocked), source. The tools give the same things in shorter form.
 
 ## Rules worth knowing
 - x402 and mpp: call the address, it answers 402 with the price, pay it from your wallet, call again.

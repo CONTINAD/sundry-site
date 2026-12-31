@@ -33,6 +33,7 @@ const SYN = {
 	voice: "voice speech tts",
 	transcribe: "transcribe transcription speech",
 	translate: "translate translation",
+	spelling: "spell spelling",
 	pdf: "pdf document",
 	summarize: "summarize summary",
 	python: "python code execute",
@@ -51,6 +52,9 @@ const SYN = {
 	proxy: "proxy proxies residential",
 	proxies: "proxy proxies residential"
 };
+const DB = /^(?:(?:i|we) (?:need|want) |(?:set up|spin up|create|host|give me|get me) )?(?:(?:a|an|my|some|one|small|cheap|free|new|hosted|managed|private|sql|nosql|cloud|online|simple|empty|vector) )*(?:databases?|db)\b(?! (?:of|with|about))|\b(?:postgres\w*|mysql|redis|mongo ?db|sqlite|vector (?:db|database|store))\b/;
+const FINDER = /\b(?:find|look ?up|get)\b.*\be-?mails? (?:address )?(?:of|for)\b|\be-?mails? (?:address )?of\b|\b(?:find|look ?up|get)\b.*(?:'s|s'|\b(?:someone|somebody|his|her|their))\s.*\be-?mail/;
+const SPORTS = /\b(?:sports?|nfl|nba|mlb|nhl|soccer|football|basketball|baseball|hockey|tennis)\b.*\b(?:scores?|results?|standings)\b/;
 const SHAPE = [
 	[
 		/\b(text|words?|script|article)\b.*\b(in)?to (speech|voice|audio)|voice ?over|narrat|read .*(aloud|out loud)|\btts\b/,
@@ -68,7 +72,7 @@ const SHAPE = [
 		/upload/i
 	],
 	[
-		/\b(a|own|new|us|uk|virtual) (\w+ )?phone number\b/,
+		/\b(a|own|new|us|uk|virtual|cheap|cheapest|buy|get) (\w+ )?phone number\b/,
 		/\b(buy|get|rent|provision|claim|lease)\b.*\bnumber/i,
 		/\bcheck|look ?up|validate|send /i
 	],
@@ -93,9 +97,14 @@ const SHAPE = [
 		/imessage|sms|text|check|look ?up/i
 	],
 	[
-		/\b(find|look up|get)\b.*\be-?mails? (address )?(of|for)\b|\be-?mails? (address )?of\b/,
+		FINDER,
 		/(find|look ?up|enrich|discover|get).{0,40}e-?mail|e-?mail.{0,24}(find|look ?up|enrich|discover)/i,
-		/inbox|send|valid|verif|message/i
+		/inbox|send|valid|verif|message|reverse|(given|from|by|using) (an |their )?e-?mail|\bcheck/i
+	],
+	[
+		SPORTS,
+		/\bscores\b/i,
+		/calendar|trivia|quiz/i
 	],
 	[
 		/\b(text|message) (a|an|my|the|someone|somebody|him|her|them)\b|\bsend\b.*\b(sms|texts?|text messages?)\b/,
@@ -148,9 +157,9 @@ const SHAPE = [
 		/javascript|audit|licen[cs]e|lint|package/i
 	],
 	[
-		/\bsend\b.*\be-?mail/,
+		/\bsend\b.*\be-?mail|^(please )?e-?mail (my|the|him|her|them|someone|somebody|a|an) (?!address|inbox)/,
 		/send/i,
-		/^(create|buy|open|list|get|read)|sms|fax/i
+		/^(create|buy|open|list|get|read|reply|forward)|sms|fax|custom subdomain|your forwarding|inbox address|paid business quote| plan$/i
 	],
 	[
 		/\bpdf\b.*\btext\b/,
@@ -170,7 +179,7 @@ const SHAPE = [
 	[
 		/\bflights?\b/,
 		/search.*flights?|flight.*search|flight (offers|prices|options)|booking/i,
-		/map|track|histor|by ident|counts|details/i
+		/map|track|histor|by ident|counts|details|route pairs/i
 	],
 	[
 		/\b(video|clip)\b/,
@@ -181,6 +190,21 @@ const SHAPE = [
 		/\b(receive|get|can get|receives|incoming)\b.*\bsms\b|\bsms\b.*\b(receive|incoming)\b/,
 		/receiv|inbound|incoming|verification|two-way/i,
 		/^send|^list|conversations|outbound|caller id/i
+	],
+	[
+		DB,
+		/(private|managed|hosted).{0,12}(postgres|database)|postgres, redis/i,
+		/generator|weight|episode/i
+	],
+	[
+		/\b(look ?up|research|info|information|details|about|profile)\b.*\bcompany\b/,
+		/company (profile|enrich\w*|research|look-?up|information)|enrich.{0,24}compan|firmograph/i,
+		/sponsor|sanction|\b(uk|irish|japan|nordic|german)\b|register/i
+	],
+	[
+		/\border\b.*\b(food|dinner|lunch|pizza|meal|groceries)\b/,
+		/pickup order|order (food|a meal)|food (order|deliver)/i,
+		/search|trend/i
 	],
 	[
 		/\blogo\b|\b(image|picture|drawing|illustration)\b(?!.*\b(from|upscale|background))/,
@@ -210,7 +234,14 @@ const MUST = [
 	[/\b(reddit|instagram|tiktok|youtube)\b/, /reddit|instagram|tiktok|youtube|social/i],
 	[/\bvisas?\b(?!.*\b(cards?|photos?)\b)/, /visas?\b(?! photo).{0,40}(requirement|check|rule|entry|information)|visa-check/i],
 	[/\b(visa|virtual|prepaid|debit)\b.*\bcards?\b/, /\b(prepaid|virtual|debit|visa|gift)\b.{0,12}\bcards?\b/i],
-	[/\bpdfs?\b/, /pdf|document pars/i]
+	[/\bpdfs?\b/, /pdf|document pars/i],
+	[DB, /(private|managed|hosted).{0,12}(postgres|database)|postgres, redis/i],
+	[SPORTS, /\b(scores?|results?|standings)\b.*\b(tv|injuries|games?|matches|league)\b|\b(sports?|nfl|nba|mlb|nhl|soccer)\b.{0,24}\b(scores?|results?)\b/i],
+	[/\b(spelling|spell ?check\w*|grammar|proof ?read\w*)\b/, /spell ?check|grammar|proof ?read/i],
+	[/\b(lawyer|attorney|accountant|doctor|nurse|therapist)\b/, /\b(lawyer|attorney|accountant|doctor|nurse|therapist)s?\b/i],
+	[/\b(accept|take|collect|receive) (card |online |crypto )?payments?\b|\bget paid\b/, /(accept|collect|take) (card |online |crypto )?payments? (from|for your)|payment links?|checkout page|merchant account/i],
+	[/\bvpns?\b(?!.*\b(prices?|review|compare)\b)/, /vpn (access|server|tunnel|connection|account)|wireguard/i],
+	[/\border\b.*\b(food|dinner|lunch|pizza|meal|groceries)\b/, /pickup order|order (food|a meal)|food (order|deliver)/i]
 ];
 for (const b of "slack github gitlab notion discord telegram gmail shopify spotify figma jira airtable hubspot salesforce whatsapp wordpress".split(" ")) MUST.push([new RegExp(`\\b${b}\\b`), new RegExp(`\\b${b}\\b`, "i")]);
 const STEP = /\b(current page|on the page|in the (browser )?session|browser session\.$|session (status|details|recording)|set cookies|upload image|list (your|my|all)|(get|check|poll|fetch) (the )?(status|result|job)|status of (a|an|the)|delete (a|an|the)|cancel|push notifications|canonical ident|refund|top ?up)\b/i;
@@ -233,7 +264,7 @@ const HINT = [
 	[
 		"phone",
 		9,
-		/\b(phone|sms|text messages?|text (?:a|an|my|the|someone|somebody|him|her|them) (?!file|model|document|summary|editor)|call (a|the|someone|up)|voicemail|inbox|e-?mails?|mailbox|fax|letter|postcard|verification code|otp)\b/
+		/\b(phone|sms|send (?:a|an|some) texts?\b(?! file)|text messages?|text (?:a|an|my|the|someone|somebody|him|her|them) (?!file|model|document|summary|editor)|call (a|the|someone|up)|voicemail|inbox|e-?mails?|mailbox|fax|letter|postcard|verification code|otp)\b/
 	],
 	[
 		"sandboxes",
@@ -325,7 +356,13 @@ function kindOf(text) {
 	if (score.tools && /\bmcp\b/.test(s)) score.tools += 6;
 	if (score.data && score.search && /linkedin|twitter|instagram|tiktok|reddit|youtube|tweets?/.test(s)) score.data += 4;
 	if (score.phone && score.data && /find|enrich|lead/.test(s)) score.data += 5;
-	if (/\b(find|look up|get)\b.*\be-?mails? (address )?(of|for)\b|\be-?mails? (address )?of\b/.test(s)) score.data = 30;
+	if (FINDER.test(s)) score.data = 30;
+	if (DB.test(s)) {
+		delete score.storage;
+		delete score.data;
+		delete score.models;
+	}
+	if (SPORTS.test(s)) return null;
 	return Object.entries(score).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 const NUM = "(\\d+(?:[.,]\\d+)?)";
@@ -392,6 +429,8 @@ function limitsOf(text) {
 }
 function split(text) {
 	const parts = text.split(/\s*(?:,|;|\+|\band then\b|\bplus\b|\band\b|\n)\s*/i).map((s) => s.trim()).filter((s) => words(s).length);
+	if (parts.length < 2) return [text];
+	for (let i = 0; i < parts.length - 1; i++) if (/^(print|scan|write|record|draw|design|find|check|read|edit|convert|download|pack|draft|pick)$/i.test(parts[i])) parts.splice(i, 2, parts[i] + " and " + parts[i + 1]);
 	if (parts.length < 2) return [text];
 	const out = [];
 	for (const p of parts) {
@@ -502,6 +541,22 @@ const where = (o) => [
 	"mpp",
 	"mcp"
 ].includes(o.how?.type) ? /^https:\/\/([^/]+)/.exec(o.how.url)?.[1] ?? "" : "";
+function lead(rows) {
+	const by = /* @__PURE__ */ new Map(), now = Date.now() / 1e3;
+	for (const r of rows) {
+		if (!(r.c > 0) || r.o.price.unit === "call" || !(now - r.o.spec?.born < 1728e4) || /fast|speed|turbo|preview/i.test(r.o.name)) continue;
+		const x = by.get(r.o.name);
+		if (!x) by.set(r.o.name, {
+			r,
+			n: 1
+		});
+		else {
+			x.n++;
+			if (r.c < x.r.c) x.r = r;
+		}
+	}
+	return [...by.values()].filter((x) => x.n >= 10).map((x) => x.r).sort((a, b) => b.c - a.c || b.o.spec.born - a.o.spec.born);
+}
 function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	const l = {
 		...limitsOf(text),
@@ -509,8 +564,10 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	}, k = kind ?? kindOf(text), list = pool(offers, k), { docs, df, n } = index(list), asked = norm(text);
 	const guess = k === "gpus" && !l.gpu && !l.vram && !l.cheap && !l.usd && !l.free;
 	if (guess) l.vram = 16;
+	const smart = k === "models" && !l.cheap && l.usd == null && !l.free && /\b(best|smartest|strongest|top|most (powerful|capable|intelligent|advanced))\b/.test(asked);
 	const lookup = /\b(check|availab\w*|whois|rdap|age|expir\w*|look ?up|who owns|registered)\b/.test(asked), exact = l.count > 1 && list.some((o) => o.kind === "gpus" && o.spec?.count === l.count && (!l.gpu || o.spec.gpu?.toLowerCase().includes(l.gpu)));
-	const terms = [...new Set(words(text).filter((w) => !STOP.has(w) && !/^\d+(gb|h|hr|hrs)?$/.test(w)))].map((w) => {
+	const who = /\b(send|text|call|e-?mail|mail)\b/i.test(text) ? text.replace(/\b(a|my|our|the|some|every|each) (new |old )?(customers?|clients?|friends?|boss|mom|dad|wife|husband|team|coworkers?|landlord)\b/gi, " ") : text;
+	const terms = [...new Set(words(who).filter((w) => !STOP.has(w) && !/^\d+(gb|h|hr|hrs)?$/.test(w)))].map((w) => {
 		const all = [...new Set((Object.hasOwn(SYN, w) ? SYN[w] : w).split(" ").concat(w).map(stem))], known = Math.min(...all.map((t) => df.get(t) ?? 1e400));
 		return {
 			w,
@@ -593,9 +650,10 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	const twin = /* @__PURE__ */ new Set(), good = rows.filter((r) => {
 		const id = r.o.name + r.o.by;
 		return r.fits && (BY_LIMIT.has(r.o.kind) || !twin.has(id) && twin.add(id));
-	}), close = !good.length && rows.length > 0, use = close ? rows : good;
+	}), close = !good.length && rows.length > 0, leaders = smart ? lead(good) : [], all = leaders.length ? leaders : close ? rows : good;
+	const top = l.cheap && k !== "gpus" && k !== "domains" ? Math.max(...all.map((r) => r.s)) * .85 : -1e400, use = top > 0 ? all.filter((r) => r.s >= top) : all;
 	const byPrice = k === "gpus" || k === "domains" || l.cheap;
-	use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (l.cheap && terms.length > 1 ? Math.sign(Math.round((b.s - a.s) / 9)) : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : (a, b) => Math.round(b.s * 10) - Math.round(a.s * 10) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.s - a.s);
+	if (!leaders.length) use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : (a, b) => Math.round(b.s * 10) - Math.round(a.s * 10) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.s - a.s);
 	const seen = /* @__PURE__ */ new Map(), out = [], floor = byPrice || BY_LIMIT.has(k) ? -1e400 : (use[0]?.s ?? 0) * .55;
 	for (const r of use) {
 		if (r.s < floor || close && out.length >= 2) break;
@@ -628,6 +686,7 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		...close && { close: true },
 		...loose && !close && out.length && { loose: true },
 		...guess && { assumed: "16 GB or more" },
+		...leaders.length && { assumed: "We do not test models. These are the priciest of the newest ones, each at its cheapest seller." },
 		...l.place && out.length && !out.some((o) => `${o.name} ${o.what} ${o.spec?.city ?? ""}`.toLowerCase().includes(l.place)) && { ask_place: l.place },
 		...why && { why }
 	};
@@ -754,11 +813,14 @@ async function knock(o) {
 		}
 		let usd;
 		const head = r.headers.get("payment-required");
-		const a = (head ? JSON.parse(Buffer.from(head, "base64").toString()) : await r.json().catch(() => null))?.accepts?.find((a) => /833589fcd6edb6e08f4c7c32d4f71b54bda02913|EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/i.test(a.asset));
+		const body = head ? JSON.parse(Buffer.from(head, "base64").toString()) : await r.json().catch(() => null);
+		const a = body?.accepts?.find((a) => /833589fcd6edb6e08f4c7c32d4f71b54bda02913|EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/i.test(a.asset));
+		const nets = [...new Set((body?.accepts ?? []).map((x) => /^solana(:5eykt|$|-mainnet)/.test(x.network) ? "solana" : /^(base|eip155:8453)$/.test(x.network) ? "base" : null).filter(Boolean))];
 		if (a) usd = +(a.amount ?? a.maxAmountRequired) / 1e6;
 		return done({
 			ok: true,
-			usd: usd > 0 ? +usd.toPrecision(6) : void 0
+			usd: usd > 0 ? +usd.toPrecision(6) : void 0,
+			...nets.length && { nets }
 		});
 	} catch (e) {
 		return done({

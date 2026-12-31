@@ -1,13 +1,13 @@
 # Sundry
 
-> Ask for anything an AI agent needs and get real offers with the price each seller gives. 14643 offers from 6272 sellers. Made 2026-12-31T02:57:34.653Z.
+> Ask for anything an AI agent needs and get real offers with the price each seller gives. 14398 offers from 6272 sellers. Made 2026-12-31T02:57:34.653Z.
 
 Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account.
 
 ## Fastest way in: MCP
-Download https://continad.github.io/sundry-site/sundry.mjs (one file, no packages, needs Node 20) and add it:
+Download https://continad.github.io/sundry-site/sundry.mjs (one file, no packages, needs Node 20) and add it from the folder you saved it in:
 
-    claude mcp add sundry -- node ./sundry.mjs
+    claude mcp add --scope user sundry -- node "$PWD/sundry.mjs"
 
 Tools: sundry_ask (plain words in, offers out), sundry_open (exact call and a fresh price check), sundry_use (run a free MCP tool), sundry_kinds.
 
@@ -24,7 +24,7 @@ Tools: sundry_ask (plain words in, offers out), sundry_open (exact call and a fr
 - [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 53 offers, 49 an agent can start alone
 - [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 93 offers, 93 an agent can start alone
 - [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 30 offers, 7 an agent can start alone
-- [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 882 offers, 7 an agent can start alone
+- [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 637 offers, 7 an agent can start alone
 - [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 8 offers, 8 an agent can start alone
 - [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5573 offers, 5569 an agent can start alone
 

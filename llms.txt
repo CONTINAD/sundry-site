@@ -1,6 +1,6 @@
 # Sundry
 
-> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,867 offers from 6,623 sellers, list made 2026-12-31T09:43:50.062Z.
+> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,865 offers from 6,621 sellers, list made 2026-12-31T09:43:50.062Z.
 
 Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account. No key and no account to ask.
 
@@ -46,7 +46,7 @@ Plain JSON, no key. One file for each kind, each {made, kind, offers[]}.
 - [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 52 offers, 8 an agent can start alone
 - [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 637 offers, 7 an agent can start alone
 - [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 9 offers, 8 an agent can start alone
-- [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5,892 offers, 5,888 an agent can start alone
+- [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5,890 offers, 5,886 an agent can start alone
 
 Asking in a sentence over HTTP, agent keys and an MCP web address need our own server and are not open yet.
 

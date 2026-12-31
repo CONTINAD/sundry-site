@@ -2765,7 +2765,7 @@ async function direct(h, ms) {
 		address,
 		family
 	})));
-	if (!l.length) throw a.reason ?? b.reason;
+	if (!l.length) throw a.reason ?? b.reason ?? /* @__PURE__ */ new Error("No address for that name");
 	return l;
 }
 const shared = (h) => new Promise((yes, no) => {

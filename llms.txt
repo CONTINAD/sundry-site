@@ -1,6 +1,6 @@
 # Sundry
 
-> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,815 offers from 7,194 sellers, list made 2026-12-31T11:31:07.058Z.
+> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,680 offers from 7,191 sellers, list made 2026-12-31T11:31:07.058Z.
 
 Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account. No key and no account to ask.
 
@@ -34,7 +34,7 @@ One round is sundry_ask, then sundry_open with an id from the answer. For a free
 Plain JSON, no key. One file for each kind, each {made, kind, offers[]}.
 - [Everything](https://continad.github.io/sundry-site/api/catalogue.json): {made, sources, offers[]}, about 11 MB
 - [Kinds and sources](https://continad.github.io/sundry-site/api/kinds.json)
-- [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5,507 offers, 29 an agent can start alone
+- [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5,372 offers, 29 an agent can start alone
 - [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 3 offers, 0 an agent can start alone
 - [Code sandboxes](https://continad.github.io/sundry-site/api/kinds/sandboxes.json): 21 offers, 18 an agent can start alone
 - [Browsers](https://continad.github.io/sundry-site/api/kinds/browsers.json): 43 offers, 39 an agent can start alone

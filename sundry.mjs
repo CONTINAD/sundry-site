@@ -3293,15 +3293,15 @@ const ABOUT = /^(errors?|err|message|msg|status(_?code|_?text)?|code|success|ok|
 const about = (k) => k.length < 30 && ABOUT.test(k);
 const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const listed = /* @__PURE__ */ new WeakMap();
-const names$1 = (o) => {
+const names$2 = (o) => {
 	let l = listed.get(o);
 	if (!l) listed.set(o, l = Object.keys(o));
 	return l;
 };
-const empty = (v) => object(v) ? !names$1(v).length : nothing(v);
+const empty = (v) => object(v) ? !names$2(v).length : nothing(v);
 /** The first things in it that are an answer, as [key, value]. keep = names that count although an answer says them about itself. */
 function rest(a, most = WIDE, keep = null) {
-	const l = [], all = names$1(a);
+	const l = [], all = names$2(a);
 	for (let i = 0; i < all.length && i < KEYS && l.length < most; i++) {
 		const k = all[i], v = a[k];
 		if ((!about(k) || k === keep?.[0] || k === keep?.[1]) && !empty(v) && (keep || v !== false)) l.push([k, v]);
@@ -3328,7 +3328,7 @@ function some(a, f) {
 		if (!v || typeof v !== "object" || d >= 6 || l.length >= PIECES) continue;
 		if (Array.isArray(v)) for (let i = 0; i < v.length && i < WIDE; i++) l.push([v[i], d + 1]);
 		else {
-			const all = names$1(v);
+			const all = names$2(v);
 			for (let i = 0; i < all.length && i < WIDE; i++) l.push([v[all[i]], d + 1]);
 		}
 	}
@@ -3699,7 +3699,7 @@ const call = said((r) => {
 		...t && { structuredContent: t.length <= LONG$1 ? s : { too_long: "x".repeat(LONG$1) } }
 	};
 });
-const names = said((r) => Array.isArray(r?.tools) ? {
+const names$1 = said((r) => Array.isArray(r?.tools) ? {
 	count: r.tools.length,
 	tools: r.tools.slice(0, 5e3).map((x) => String(x.name).slice(0, 60))
 } : { broken: true });
@@ -3858,7 +3858,7 @@ const DO$1 = {
 	fields: fields$1,
 	tools,
 	call,
-	names,
+	names: names$1,
 	hello,
 	shop,
 	prices,
@@ -4304,7 +4304,8 @@ const odd = say$1.filter((s) => !["all", "none"].includes(s) && !(s in asked));
 if (odd.length && Object.keys(asked).length) throw new Error(`SELLERS: ${odd.join(", ")} is not one of ${Object.keys(asked).join(", ")}, all or none`);
 /** The sources that stay out. */
 const off$1 = new Set(Object.keys(asked).filter((s) => say$1.length ? !say$1.includes("all") && !say$1.includes(s) : asked[s].ok !== true));
-const may = (o) => !off$1.has(o.source);
+const names = new Set([...off$1].flatMap((s) => asked[s].by));
+const may = (o) => !off$1.has(o.source) && !names.has(o.by);
 const only = (c) => off$1.size ? {
 	...c,
 	sources: Object.fromEntries(Object.entries(c.sources ?? {}).filter(([k]) => !off$1.has(k))),

@@ -1,6 +1,6 @@
 # Sundry
 
-> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 15,578 offers from 7,198 sellers, list made 2026-12-31T11:31:07.058Z.
+> An agent asks in plain words for what it needs and gets real offers with the price each seller asks. 14,815 offers from 7,194 sellers, list made 2026-12-31T11:31:07.058Z.
 
 Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account. No key and no account to ask.
 
@@ -35,16 +35,16 @@ Plain JSON, no key. One file for each kind, each {made, kind, offers[]}.
 - [Everything](https://continad.github.io/sundry-site/api/catalogue.json): {made, sources, offers[]}, about 11 MB
 - [Kinds and sources](https://continad.github.io/sundry-site/api/kinds.json)
 - [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5,507 offers, 29 an agent can start alone
-- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 103 offers, 0 an agent can start alone
+- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 3 offers, 0 an agent can start alone
 - [Code sandboxes](https://continad.github.io/sundry-site/api/kinds/sandboxes.json): 21 offers, 18 an agent can start alone
 - [Browsers](https://continad.github.io/sundry-site/api/kinds/browsers.json): 43 offers, 39 an agent can start alone
 - [Web search](https://continad.github.io/sundry-site/api/kinds/search.json): 216 offers, 214 an agent can start alone
-- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2,367 offers, 2,349 an agent can start alone
+- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2,366 offers, 2,349 an agent can start alone
 - [People](https://continad.github.io/sundry-site/api/kinds/people.json): 10 offers, 2 an agent can start alone
 - [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 59 offers, 52 an agent can start alone
-- [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 100 offers, 98 an agent can start alone
-- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 61 offers, 8 an agent can start alone
-- [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 637 offers, 7 an agent can start alone
+- [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 98 offers, 98 an agent can start alone
+- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 31 offers, 8 an agent can start alone
+- [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 7 offers, 7 an agent can start alone
 - [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 10 offers, 8 an agent can start alone
 - [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 6,444 offers, 6,376 an agent can start alone
 

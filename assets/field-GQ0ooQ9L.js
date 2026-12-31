@@ -1,4 +1,4 @@
-import{C as e,D as t,E as n,O as r,S as i,T as a,_ as o,a as s,c,f as l,g as u,h as d,i as f,l as p,m,p as h,r as g,s as _,t as v,u as y,v as b,y as x}from"./three.module-DfYDE_II.js";import{n as S,t as C}from"./market-D6Xr4rjx.js";var w=`
+import{C as e,D as t,E as n,O as r,S as i,T as a,_ as o,a as s,c,f as l,g as u,h as d,i as f,l as p,m,p as h,r as g,s as _,t as v,u as y,v as b,y as x}from"./three.module-DfYDE_II.js";import{n as S,t as C}from"./market-DY6_qxyo.js";var w=`
 attribute vec4 aA; attribute vec4 aB; attribute vec4 aC; attribute vec4 aN; attribute vec4 aD;
 uniform float uT; uniform vec4 uPtr; uniform float uHover; uniform float uBig;
 float ez(float t){ return t<.5 ? 4.*t*t*t : 1.-pow(-2.*t+2.,3.)/2.; }

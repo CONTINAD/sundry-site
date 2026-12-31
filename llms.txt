@@ -35,11 +35,11 @@ Plain JSON, no key. One file for each kind, each {made, kind, offers[]}.
 - [Everything](https://continad.github.io/sundry-site/api/catalogue.json): {made, sources, offers[]}, about 11 MB
 - [Kinds and sources](https://continad.github.io/sundry-site/api/kinds.json)
 - [Models](https://continad.github.io/sundry-site/api/kinds/models.json): 5,507 offers, 29 an agent can start alone
-- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 106 offers, 3 an agent can start alone
+- [GPUs](https://continad.github.io/sundry-site/api/kinds/gpus.json): 103 offers, 0 an agent can start alone
 - [Code sandboxes](https://continad.github.io/sundry-site/api/kinds/sandboxes.json): 21 offers, 18 an agent can start alone
 - [Browsers](https://continad.github.io/sundry-site/api/kinds/browsers.json): 43 offers, 39 an agent can start alone
 - [Web search](https://continad.github.io/sundry-site/api/kinds/search.json): 216 offers, 214 an agent can start alone
-- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2,364 offers, 2,346 an agent can start alone
+- [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2,367 offers, 2,349 an agent can start alone
 - [People](https://continad.github.io/sundry-site/api/kinds/people.json): 10 offers, 2 an agent can start alone
 - [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 59 offers, 52 an agent can start alone
 - [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 100 offers, 98 an agent can start alone

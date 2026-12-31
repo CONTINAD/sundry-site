@@ -1,6 +1,6 @@
 # Sundry
 
-> Ask for anything an AI agent needs and get real offers with the price each seller gives. 14643 offers from 6274 sellers. Made 2026-12-31T02:57:34.653Z.
+> Ask for anything an AI agent needs and get real offers with the price each seller gives. 14643 offers from 6272 sellers. Made 2026-12-31T02:57:34.653Z.
 
 Sundry finds. It does not sell, hold money or take a cut. You pay the seller directly with your own wallet or account.
 
@@ -20,10 +20,10 @@ Tools: sundry_ask (plain words in, offers out), sundry_open (exact call and a fr
 - [Browsers](https://continad.github.io/sundry-site/api/kinds/browsers.json): 34 offers, 32 an agent can start alone
 - [Web search](https://continad.github.io/sundry-site/api/kinds/search.json): 192 offers, 190 an agent can start alone
 - [Data](https://continad.github.io/sundry-site/api/kinds/data.json): 2148 offers, 2146 an agent can start alone
-- [People](https://continad.github.io/sundry-site/api/kinds/people.json): 5 offers, 3 an agent can start alone
+- [People](https://continad.github.io/sundry-site/api/kinds/people.json): 4 offers, 2 an agent can start alone
 - [Phone and mail](https://continad.github.io/sundry-site/api/kinds/phone.json): 53 offers, 49 an agent can start alone
 - [Pictures, video, voice](https://continad.github.io/sundry-site/api/kinds/media.json): 93 offers, 93 an agent can start alone
-- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 29 offers, 6 an agent can start alone
+- [Storage and hosting](https://continad.github.io/sundry-site/api/kinds/storage.json): 30 offers, 7 an agent can start alone
 - [Domains](https://continad.github.io/sundry-site/api/kinds/domains.json): 882 offers, 7 an agent can start alone
 - [Cards and payments](https://continad.github.io/sundry-site/api/kinds/money.json): 8 offers, 8 an agent can start alone
 - [MCP tools](https://continad.github.io/sundry-site/api/kinds/tools.json): 5573 offers, 5569 an agent can start alone

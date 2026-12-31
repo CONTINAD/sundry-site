@@ -9,7 +9,7 @@ import https from "node:https";
 import dns from "node:dns";
 import net from "node:net";
 // engine/kinds.mjs
-const NOT_HERE = /\b(escorts?|escortfox|porn\w*|nsfw|nudes?|prostitution|onlyfans|hentai|undress|firearms?|suppressors?|ar-15)\b|\(18\+\)/i;
+const NOT_HERE = /\b(escorts?|escortfox|porn\w*|nsfw|nudes?|prostitution|onlyfans|hentai|undress|firearms?|suppressors?|ar-15|adult (?:18 )?(?:videos?|films?|cams?|chat|dating)|adults only)\b|\(18\+\)/i;
 const CHARGES = /\d[.,]?\s?(USD|US ?dollars?|dollars?|bucks|cents?|EUR|euros?)\b|\d\s?[¢€£]|(\$|\bUSD ?|€|£)\s?\d|\bx402\b|\bUSDC\b|pay[- ]?(per|as)|\bpaid\b|\bper call\b|\bcredits?\b(?! (card|risk|score|union|rating|history|report))|\bsubscri(be|ption)s? (to|required|needed|from)/i;
 const toolPrice = (text) => CHARGES.test(text) ? {
 	usd: null,
@@ -74,7 +74,366 @@ const KINDS = {
 		one: "a tool"
 	}
 };
+// engine/action.mjs
+const A = (q, yes, no, say, first, must) => ({
+	q,
+	yes,
+	no,
+	say,
+	first,
+	must
+});
+const POSTED = /\b(?:mail an?|print[- ]and[- ]mail|post an?|certified mail|send an? (?:letter|postcard))\b|\bpostcards?\b/i;
+const ACTIONS = [
+	A(new RegExp(`^(?!.*\\b(?:remov|eras|cut ?out|delet|strip|replac|chang)\\w*).*\\b(?:make|design|create|draw|generate|need|want|get)\\b.*\\b(?:logo|icon|illustration|image|picture|sticker|mascot|drawing|badge|emblem)\\b.*\\bbackground\\b`), /generat|creat|design|draw|text[- ]to[- ]image|logo/i, /background.{0,12}remov|remov\w*.{0,30}background|cut-?out/i),
+	A(/\b(?:remov|eras|cut out|delet|strip|get rid of|take out)\w*\b.*\bbackground\b/, /background.{0,20}(?:remov|eras)|remov\w*.{0,30}background|cut-?out|rembg|transparent/i, null, "removes a background"),
+	A(/\b(?:add|put|change|replace|swap)\w*\b.*\bbackground\b/, /(?:replac|chang|add|new|swap|edit)\w*.{0,30}background|background.{0,20}(?:replac|chang|generat)|(?:edit|chang)\w* (?:an? |your )?(?:image|photo|picture)|image edit/i, null, "puts in another background"),
+	A(/^(?:please |help me |can you )*(?:write|draft|compose|rewrite)\b(?!.*\b(?:post it|mail it|send it)\b)/, /writ|draft|generat|compos|creat|rewrit|chat|text|resume|cover letter|answer/i, POSTED),
+	A(/\bcover letters?\b/, /cover letter|resume|\bcv\b|job appl/i, POSTED, "writes cover letters", null, true),
+	A(/\b(?:proof-?read|correct|spell-?check|check (?:my |the )?(?:grammar|spelling))\w*\b/, /proof-?read|grammar|spell|correct|rewrit|edit|polish|writing/i, POSTED, "corrects a text", /^[^.]*\btranscri/i),
+	A(/\btranslat(?:e|es|ed|ing)\b|\btranslations? (?:of|from|to|into|for)\b/, /translat|interpret|deepl|languages|multilingual/i, POSTED, "translates"),
+	A(/\bsummar\w*|\btl;?dr\b/, /summar|digest|key points|recap|tl;?dr|brief/i, POSTED, "sums it up"),
+	A(/\b(?:in)?to (?:speech|audio|spoken|voice|an? (?:podcast|audiobook))\b|\bread (?:\S+ ){1,6}?(?:out loud|aloud|out|to me)\b|\bread (?:it|this|them) to me\b|\bvoice ?over\b/, /speech|voice|audio|narrat|\btts\b|aloud|podcast|speak/i, /^(?!.*(?:speech|voice|audio|tts|podcast|narrat|speak)).*\b(?:summar|transcri)\w*/i, "reads it out"),
+	A(/^(?!.*\b(?:send|sends|sending|call(?:s|ing)?)\b(?!.*\b(?:me|us)$)).*(?:\b(?:receiv\w*|incoming|inbound)\b.*\b(?:sms|texts?|text messages?|codes?|messages?|e-?mails?|mail)\b|\b(?:sms|texts?|text messages?|codes?|messages|e-?mails?|mail)\b.*\b(?:receiv\w*|arrives?|comes? in|coming in|incoming|sent to me)\b|\b(?:gets?|read|receives?|catch|collect)\b.{0,30}\b(?:sms|texts? messages?|(?:login|verification|security|one[- ]time|sms) codes?|otps?)\b)|\bnot (?:to )?send\b.*\breceiv|\breceive\b.*\bnot (?:to )?send/, /receiv|inbound|incoming|\binbox|read (?:your |the |incoming )?(?:sms|messages|mail|texts?)|get (?:sms|messages|codes)|verification codes?|\botps?\b|two-way|send and rec/i, /outbound|caller id|^send\b|\bmake an? (?:ai )?(?:phone )?call|^(?!.*(?:inbox|receiv|otp|verification|inbound)).*\bcalls?\b/i, "receives messages"),
+	A(/^(?:please |then |also )*(?:send|text|e-?mail|message|sms to|fax)\b(?!.*\b(?:receive|money|payment|usdc|crypto|sol|eth)\b)/, /\bsend|deliver|outbound|\bsms\b|text messages?|e-?mail|notif|messag|dispatch|mail/i, /^(?!.*\bsend)(?:.*\b(?:validat|verif|look ?up|check|find|enrich)\w*)/i),
+	A(/\b(?:receive|get|read|see)\b.*\b(?:sms|text messages?)\b/, /\bsms\b|text messag|\btexts?\b.{0,20}(?:number|phone)|phone numbers?|whatsapp|imessage/i, /\bmake an? (?:ai )?(?:phone )?call/i, "handles text messages", null, true),
+	A(/\b(?:buy|sell|short|invest in)\b.*\b(?:shares?|stocks?|etfs?)\b(?!.*\b(?:photos?|images?|footage|should|when|alerts?|data|news)\b)/, /\b(?:buy|sell|place|submit|execut\w*|trad(?:e|ing))\b.{0,40}\b(?:orders?|shares?|stocks?|equit)|broker(?:age)?\b/i, null, "lets you buy shares", null, true),
+	A(/\b(?:rent|lease|let|hire|loan) out\b|\b(?:lease|sub-?let|rent|let) (?:my|our)\b.*\bto\b|\b(?:list|advertise|put|offer|post)\b (?:up )?(?:my|our)\b.*\b(?:rent|let|sale|auction|hire)\b|\bsell(?:ing)? (?:off )?(?:my|our|an? (?:used|old|spare|second-?hand)|some (?:old|used)|the old)\b|\bsell an? .*\b(?:i|we) (?:no longer|don't|do not|own|have)\b|\bget rid of (?:my|our) old\b/, /\bsell(?!ers?\b)(?:ing)? (?:your|my|an?|used|old|it|them|items?|things)\b|list (?:your|an?|my) |post (?:an? |your )?(?:ad|listing|classified)|classifieds?|trade-?in|cash (?:for|offer)|buy-?back|consign|rent out (?:your|an?)|sub-?let your|creat\w* (?:an? |your )?(?:\w+ )?(?:listing|ad)\b|earn (?:from|with|by)|moneti[sz]|offers? for your|resale (?:price|value)|second-?hand prices?/i, null, "sells or lets out what is yours", null, true),
+	A(/\b(?:make|earn|making|earning)\b (?:some |extra |a bit of )?(?:money|cash|income|usdc|dollars)\b.*\b(?:with|from|on|by)\b/, /\bearn|moneti[sz]|get paid|payouts?|rewards? for|bount/i, /\bgames?\b|leaderboard/i, "pays you", null, true),
+	A(/\bhow much (?:is|are) (?:my|our|this|an?|the)\b.*\bworth\b|\bvalue of (?:my|our|this)\b|\bapprais\w*/, /valu(?!e-based)|apprais|estimat|\bworth\b|resale|aftermarket|trade-?in|comparable/i, /^\.\w+$|^register/i, "says what it is worth"),
+	A(/\bback(?:ing)?[- ]?ups?\b/, /back-?ups?|back up|private|encrypt|object storage|\bbucket\b|\bs3\b|storage/i, /\bipfs\b|\barweave\b|\bpublic\b|\bpin(?:ning|ata)\b/i, null, /^[^.]*\b(?:ipfs|arweave|public files?|public links?)\b/i),
+	A(/^(?!.*\b(?:public(?:ly)?|anyone|everyone|everybody)\b).*(?:\b(?:private(?:ly)?|encrypted|secret|only (?:i|me|we))\b.*\b(?:files?|storage|cloud|store|databases?|photos?|documents?|servers?|folders?|disk|data)\b|\b(?:files?|storage|photos?|documents?|servers?|databases?|folders?)\b.*\b(?:private(?:ly)?|encrypted|only (?:i|me|we))\b)/, /privat|encrypt|back-?ups?|back up|object storage|\bbucket|signed url|access control|\bs3\b|vault|secret|personal cloud|zero-?knowledge/i, /\bipfs\b|\barweave\b|\bpermanent|\bpublic\b|\bpin(?:ning|ata)?\b/i, "keeps files private", /^[^.]*\b(?:ipfs|arweave|public files?|public links?)\b/i),
+	A(/\bdownload\b.*\b(?:videos?|films?|clips?|reels?|tiktoks?|audio|mp[34])\b/, /download|save (?:an?|the|any) (?:video|clip)|video file|mp4/i, /transcripts?|sound effects|\blofi\b|stock/i, "downloads a video", /^[^.]*\btranscripts?\b/i),
+	A(/\b(?:cancel|call off)\b (?!anytime)/, /\bcancel(?! ?anytime)(?:s|ling)?\b|unsubscrib/i, null, "cancels one", null, true),
+	A(/^(?:please )?(?:book|reserve)\b|^(?!.*\bcall\b).*\band (?:book|reserve) (?:it|one|him|her|a|the)\b/, /\bbook(?!s\b|let|mark)\w*|reserv|appointment|checkout|tickets?|schedul|order|hire/i, /\b(?:cookbook|reading list)\b/i, "books it"),
+	A(/\b(?:humans?|persons?|people|someone|somebody)\b.{0,24}\b(?:check|review|verify|approve|proof-?read|look (?:at|over)|judge|moderate|decide|confirm)\b/, /\bhumans?\b|\bpeople\b|real person|in person|experts?|reviewers?|vetted/i, null, "has a person do it", null, true),
+	A(/^(?!.*\b(?:texts?|sms|e-?mails?|calls?|letters?)\b).*\bremind(?:ers?|s|ing)?\b/, /remind|alert|alarm|schedul|notif|calendar|to-?do|tasks?\b|cron|habit/i, /\bmake an? (?:ai )?(?:phone )?call|phone number/i, "reminds you"),
+	A(/\b(?:monitor|(?<!\b(?:my|a|an|the|this|old|wrist|smart) )watch (?!a |the (?:film|movie|video|match|game))|keep an eye|alert me|notify me|let me know (?:when|if)|(?:tell|text|e-?mail|message|ping|warn) me (?:when|if|once|as soon))\b/, /monitor|alert|watch|track|notif|detect\w* chang|chang\w* detect|subscri|webhook|schedul|recurr|sms|text messages?|e-?mail/i, null, "keeps watch"),
+	A(/^(?:please )?record (?:an?|my|the|this|our)\b/, /\brecord(?:ings?|ers?)\b|\brecords? (?:your|a|the|any|calls?|audio|video|screens?|meetings?)\b|(?:screen|call|meeting)[- ]?record/i, null, "records", null, true),
+	A(/\bsign(?:ed|ature|atures|ing)?\b.*\b(?:contracts?|documents?|pdfs?|agreements?|lease|nda|papers?|forms?)\b|\b(?:contracts?|documents?|pdfs?|agreements?|lease|nda)\b.*\bsign(?:ed|ature|atures)?\b/, /e-?sign|signatures?|\bsign(?:s|ing|ed)?\b/i, /\beip\b|\berc-?\d|\bpermit2?\b|wallet|transaction/i, "gets it signed"),
+	A(/\bwho (?:sang|sings|sung)\b|\b(?:what|which|name (?:of )?(?:this|that|the)|identify\b.*\b)(?: the)? ?(?:song|tune|plant|flower|tree|bird|insect|bug|spider|mushroom|breed|font|typeface|landmark|coin)\b(?!.*\b(?:should|to buy|price|goes|to plant)\b)|\bidentify\b/, /identif|recogni|classif|fingerprint|shazam|what .{0,20} (?:is|it is)|name (?:that|the)|id from|lyrics/i, /generat|creat|\bcare\b/i, "tells you which one it is"),
+	A(/\b(?:check|read|see|look (?:at|in)|search|open|go through) (?:my|our) (?:\w+ )?(?:calendar|e-?mails?|inbox|notes|files|drive|messages|tasks)\b/, /\bread|search|sync|connect|your (?:own )?(?:\w+ )?(?:account|calendar|inbox|notes|files)|list|manage/i, null, "reads yours", /^(?:make|create|generat|print|design|buy)/i),
+	A(/\b(?:when|what time)\b.*\b(?:opens?|closes?|closed)\b(?!.*\bmarkets?\b)|\bopening (?:hours|times)\b/, /opening|\bhours\b|open (?:now|today)|on duty|night-duty|business (?:info|details|profile)|places/i, /prices?|discount/i, "knows opening hours"),
+	A(/\b(?:next|when|what time)\b.*\b(?:trains?|bus(?:es)?|ferr(?:y|ies)|trams?|metro)\b|\b(?:trains?|bus(?:es)?|ferry|trams?|metro) (?:times?|timetables?|schedules?|departures?)\b/, /timetable|schedul|departures?|real-?time|\blive\b|arrivals?|journeys?|connections/i, /\batlas\b|\bmap\b/i, "knows the times"),
+	A(/^(?:please )?(?:find|search|look (?:for|up)|suggest|recommend|give me|show me|get)\b(?!.*\b(?:my own|i (?:saved|kept|wrote))\b)/, /search|find|look ?up|browse|discover|recommend|suggest|publish|library|collection|catalog|database|curated|get|list/i, null, null, /^(?:keep|save|store|organi[sz]e|remember|track)\b/i),
+	A(/^(?:please )?(?:save|keep|store|remember) (?:my|our|all my)\b/, /\b(?:keep|sav|stor|remember|organi[sz]|upload|record|log|track|backup|memory)\w*/i, null),
+	A(/\blend(?:ing)?\b(?!.*\bborrow)|\bearn (?:interest|yield)\b/, /\blend|yield|earn|interest|supply|deposit|\bap[ry]\b|staking/i, /^(?!.*(?:lend|supply|yield|earn)).*\bborrow/i, "lends it out"),
+	A(/\bborrow\b|\bget a loan\b/, /borrow|\bloans?\b|collateral|\blend/i, null, "lends to you"),
+	A(/\bhost (?:an?|my|our|this|some)\b.*\b(?:site|website|page|blog|app|api|bot|server|shop|store)\b/, /hosting|deploy|publish|static (?:site|file)|linux server|\bserver|web ?site|pages/i, /airbnb|vacation|guests?\b|holiday|property|rentals?|short-?stay/i, "hosts it"),
+	A(/\b(?:memos?|recordings?|calls?|meetings?|interviews?|lectures?|voice notes?)\b.*\b(?:in)?to (?:\w+ )?(?:notes|text|writing|words)\b|\bwrite (?:it|them) (?:out|down)\b/, /transcri|speech[- ]to[- ]text|\bstt\b|minutes|notes/i, /text[- ]to[- ]speech|\btts\b|voice ?over/i, "writes down what is said", null, true),
+	A(/\b(?:make|get)\b.*\b(?:pdfs?|files?|videos?|clips?)\b.*\bsmaller\b|\breduce\b.*\bsize\b/, /compress|shrink|smaller|reduc\w*.{0,20}size|optimi[sz]|file tools|pdf tools/i, null, "makes files smaller", null, true),
+	A(/\bbuy\b.*\btickets?\b/, /\bbook|\bbuy|tickets|checkout|\border/i, null, "sells tickets", null, true),
+	A(/\bprint\b(?!er)/, /\bprint/i, null, "prints")
+];
+const HARDS = Object.entries({
+	compress: "compress|smaller|shrink|reduc|optimi[sz]",
+	resize: "resiz|scal|dimension",
+	crop: "crop|resiz|smart fit",
+	merge: "merg|combin|join|concat",
+	split: "split|separat|extract|chunk",
+	upscale: "upscal|enhanc|super-?resol|enlarg|higher resol",
+	unblur: "blur|sharpen|enhanc|restor",
+	colorize: "colou?ri",
+	encrypt: "encrypt|cipher|vault",
+	decrypt: "decrypt|decipher",
+	watermark: "watermark",
+	dub: "dub",
+	trim: "trim|cut|edit|clip",
+	notarize: "notar",
+	unsubscribe: "unsubscri",
+	bridge: "bridg|cross-?chain",
+	stake: "stak",
+	annotate: "annotat|label",
+	transcribe: "transcri|speech[- ]to[- ]text|whisper|\\bstt\\b|captions|subtitl",
+	donate: "donat|charit",
+	deliver: "deliver|courier|ship",
+	insure: "insur",
+	renew: "renew"
+}).map(([v, yes]) => ({
+	v,
+	q: new RegExp(`(?:^|\\b(?:to|then|and|please|can you|help me|that can|who can|will) )${v.replace(/e$/, "(?:e|ing)")}(?: |$)(?<!\\bfrom \\w+ to ${v})`),
+	yes: new RegExp(yes, "i"),
+	no: null,
+	say: `can ${v} it`
+}));
+const FORM = {
+	pdf: "pdf",
+	docx: "docx?|word",
+	xlsx: "xlsx?|excel|spreadsheets?",
+	csv: "csv|spreadsheets?",
+	json: "json",
+	xml: "xml",
+	markdown: "markdown|md",
+	html: "html|web ?pages?|urls?|web ?sites?",
+	epub: "epub|e-?books?",
+	pptx: "pptx?|power ?point|slides?",
+	mp3: "mp3|audio",
+	wav: "wav|audio",
+	mp4: "mp4|video",
+	mov: "mov|quicktime|video",
+	gif: "gif",
+	png: "png|images?",
+	jpg: "jpe?g|images?",
+	webp: "webp|images?",
+	svg: "svg|vectors?",
+	heic: "heic|images?"
+};
+const NAMES = {
+	pdf: "pdf",
+	docx: "docx?|word(?: (?:doc(?:ument)?|file))?",
+	xlsx: "xlsx?|excel(?: (?:file|sheet))?",
+	csv: "csv",
+	json: "json",
+	xml: "xml",
+	markdown: "markdown|md",
+	html: "html|web ?page",
+	epub: "epub",
+	pptx: "pptx?|power ?point",
+	mp3: "mp3",
+	wav: "wav",
+	mp4: "mp4",
+	mov: "mov",
+	gif: "gif",
+	png: "png",
+	jpg: "jpe?g",
+	webp: "webp",
+	svg: "svg",
+	heic: "heic"
+};
+const FILES = new RegExp(`\\b(${Object.values(NAMES).join("|")})s?\\b(?: (?:files?|documents?|pages?|table|data))?(?: \\w+){0,3}? (?:in)?to (?:an? |my )?(?:clean |plain |single )?(${Object.values(NAMES).join("|")})s?\\b`);
+const formOf = (w) => Object.keys(NAMES).find((k) => new RegExp(`^(?:${NAMES[k]})$`).test(w));
+const TITLE = {
+	docx: "Word",
+	xlsx: "Excel",
+	markdown: "Markdown",
+	html: "a web page",
+	pptx: "PowerPoint",
+	epub: "EPUB"
+};
+const called = (k) => TITLE[k] ?? k.toUpperCase();
+function files$1(said) {
+	said = said.replace(new RegExp(`\\b(${Object.values(NAMES).join("|")})s? (?:out of|from) (?:an? |my |the )?(${Object.values(NAMES).join("|")})\\b`), "$2 to $1");
+	const m = said.match(FILES), a = m && formOf(m[1]), b = m && formOf(m[2]);
+	if (!a || !b || a === b) return null;
+	const x = `(?:${FORM[a]})`, y = `(?:${FORM[b]})`, both = new RegExp(`(?=[^]*\\b${x}\\b)(?=[^]*\\b${y}\\b)`, "i"), into = new RegExp(`(?:\\b(?:(?:in)?to|as|export\\w*|generat\\w*|creat\\w*|output\\w*|render\\w*|sav(?:e|es|ing)|mak(?:e|es|ing)|produc\\w*)|→|->)\\W+(?:\\w+[ ,/]+){0,4}${y}\\b`, "i");
+	return {
+		q: FILES,
+		yes: { test: (t) => both.test(t) && into.test(t) },
+		no: new RegExp(`e-?sign|signature|\\bsign\\b|^(?!.*\\b${x}\\b.{0,30}\\b(?:in)?to\\b.{0,12}\\b${y}\\b).*\\b${y}\\b.{0,20}\\b(?:in)?to\\b.{0,12}\\b${x}\\b`, "i"),
+		say: `turns ${called(a)} into ${called(b)}`
+	};
+}
+/** What the ask wants done, as tests an offer has to pass. */
+const actions = (said) => [...ACTIONS, ...HARDS].filter((a) => a.q.test(said)).concat(files$1(said) ?? []);
+/** What the offer leaves open, or null when it says that it does something else. */
+function does(list, name, text, what = "") {
+	const open = [];
+	for (const a of list) {
+		if ((a.no?.test(name) || a.first?.test(what) || a.first?.test(name)) && !a.yes.test(name)) return null;
+		if (a.say && !a.yes.test(text)) {
+			if (a.must) return null;
+			open.push(a.say);
+		}
+	}
+	return open;
+}
+const MINE = /\b(?:rent|lease|let|hire|loan) out\b|\b(?:lease|sub-?let) (?:my|our)\b|\bsell(?:ing)? (?:off )?(?:my|our|an? (?:used|old|spare|second-?hand)|some (?:old|used))\b|\bsell an? .*\b(?:i|we) (?:no longer|don't|do not|own|have)\b|\b(?:earn|make|making|earning)\b (?:some |extra )?(?:money|cash|income) (?:with|from|on|off) (?:my|our)\b|\b(?:list|put|offer) (?:up )?(?:my|our)\b.*\b(?:rent|sale|hire)\b|\bhow much (?:is|are) (?:my|our)\b.*\bworth\b/;
+const COIN = "usdc|usdt|stablecoins?|crypto(?:currency)?|bitcoin|btc|lightning|eth(?:ereum)?|sol(?:ana)?|a wallet|paypal|apple pay|bank transfer|invoice";
+const PAY$1 = new RegExp(`(?:,? ?(?:and|that|which|where|i|we|can|could|to|want|must|be|is|it|you|let me|lets me|accepts?|takes?|taking|accepting))* ?\\b(?:pa(?:y|id|ying|yable)|buy|bought|billed|settled?)\\b(?: (?:for )?(?:it|them|this))? (?:with|in|by|using|via|from) (?:my )?(${COIN})\\b|,? (?:that|which|who) (?:accepts?|takes?) (${COIN})\\b(?: payments?)?|(?<=\\w) (?:with|for) (${COIN})$`, "i");
+const TILL$1 = {
+	usdc: /\busdc\b|x402|stablecoins?|\bcrypto/i,
+	usdt: /\busdt\b|\btether\b|stablecoins?|\bcrypto/i,
+	bitcoin: /\bbitcoin\b|\bbtc\b|lightning|\bcrypto(?:currency)?\b/i,
+	eth: /\beth(?:ereum)?\b|\bcrypto/i,
+	sol: /\bsol(?:ana)?\b|\bcrypto/i,
+	crypto: /\bcrypto|\busdc\b|bitcoin|x402|stablecoins?|solana|ethereum/i
+};
+/** What the ask wants to pay with, and the ask without it. */
+function paysWith(said) {
+	if (/\b(?:accept|take|get paid|charge|receive|convert|swap|send|collect)\b/i.test(said.replace(/\b(?:that|which|who) (?:accepts?|takes?)\b/, "")) || /^(?:buy|get|swap) (?:some )?(?:usdc|usdt|bitcoin|btc|eth|sol|crypto)\b/i.test(said)) return null;
+	const m = said.match(PAY$1), w = m && (m[1] ?? m[2] ?? m[3]).toLowerCase();
+	if (!w) return null;
+	const rest = said.replace(m[0], " ").replace(/\s+/g, " ").trim();
+	if (rest.split(" ").length < 2 && !/\w{3,}/.test(rest)) return null;
+	const k = /^stable/.test(w) ? "usdc" : /^(?:bitcoin|btc|lightning)/.test(w) ? "bitcoin" : /^eth/.test(w) ? "eth" : /^sol/.test(w) ? "sol" : /^(?:crypto|a wallet)/.test(w) ? "crypto" : w, test = TILL$1[k] ?? new RegExp(`\\b${k}\\b`, "i");
+	return {
+		rest,
+		name: {
+			usdc: "USDC",
+			usdt: "USDT",
+			bitcoin: "Bitcoin",
+			eth: "ETH",
+			sol: "SOL",
+			crypto: "crypto",
+			paypal: "PayPal"
+		}[k] ?? k,
+		takes: (o) => ["usdc", "crypto"].includes(k) && ["x402", "mpp"].includes(o.how?.type) || test.test(`${o.name} ${o.what} ${o.how?.needs ?? ""}`.replace(/\bno wallet, [^.]*\./gi, ""))
+	};
+}
+const LOCAL = /\b(?:(?:phone|mobile|virtual|local) numbers?|numbers? (?:in|for|from)|sms|texts?|letters?|postcards?|parcels?|packages?|couriers?|deliver\w*|groceries|food|gpus?|servers?|vps|hosting|dentists?|doctors?|vets?|clinics?|pharmac\w+|plumbers?|electricians?|cleaners?|lawyers?|notar\w+|accountants?|teachers?|tutors?|babysitters?|restaurants?|tables? for|cafes?|bars?|shops?|gyms?|parking|apartments?|flats?|houses?|rooms?|rent|propert(?:y|ies)|real estate|trains?|bus(?:es)?|trams?|metro|ferr(?:y|ies)|taxis?|tax(?:es)?|vat|laws?|legal|wages?|registr(?:y|ies)|visas?|schools?|jobs?|trucks?|classes|trainings?|courses?|yoga|events?|tides?|concerts?|h100s?|a100s?|4090s?|trips?|itinerar\w+|opening (?:hours|times)|opens?|closes?|companies|company (?:records?|register|search)|weather)\b/;
+const ANYWHERE = /\b(?:worldwide|world(?:'s)?|global(?:ly)?|any ?where|any (?:country|city|place|location|address)|all countries|\d+\+? countries|every country|international(?:ly)?|by city|a city|cities|location, )\b|\b\d+\+? (?:destinations|cities|locations|places)\b|\bgoogle (?:maps|places|flights|hotels|search)\b|tripadvisor|openstreetmap|\b(?:lat(?:itude)?|coordinates)\b/i;
+const OWNED = /^(?:www\.)?(?:google|gmail|youtube|facebook|instagram|whatsapp|meta|amazon|apple|icloud|microsoft|windows|office|bing|linkedin|github|twitter|x|tiktok|netflix|spotify|reddit|wikipedia|yahoo|ebay|paypal|stripe|visa|mastercard|walmart|target|costco|nike|adidas|cocacola|coca-cola|pepsi|mcdonalds|starbucks|disney|sony|samsung|nintendo|tesla|ford|toyota|bmw|openai|chatgpt|anthropic|claude|nvidia|intel|amd|ibm|oracle|adobe|zoom|slack|discord|telegram|twitch|pinterest|snapchat|uber|lyft|airbnb|booking|expedia|cnn|bbc|nytimes|espn|imdb|craigslist|etsy|shopify|wordpress|dropbox|salesforce|cloudflare|godaddy|coinbase|binance|bitcoin|ethereum|solana|home|hotels|insurance|business|cars|sex|voice|music|news|weather|money|shop|games|love|crypto|bank)\.(?:com|net|org|io|ai|co)$/;
+// engine/meaning.mjs
+/** A short name for the text of an offer, as two numbers. The same text gives the same one, wherever it runs. */
+function hashOf(o) {
+	const s = [
+		o.name,
+		o.by,
+		o.what,
+		(o.spec?.tools ?? []).join()
+	].join("\n");
+	let a = 0x811c9dc5, b = 0x9e3779b9;
+	for (let i = 0; i < s.length; i++) {
+		const c = s.charCodeAt(i);
+		a = Math.imul(a ^ c, 16777619);
+		b = Math.imul(b + c, 0x85ebca6b) ^ b >>> 13;
+	}
+	return [a >>> 0, b >>> 0];
+}
+const keyOf$1 = (o) => hashOf(o).map((x) => x.toString(36)).join("");
+/** The pieces of a sentence the table knows: single words, and pairs next to each other ("to speech" is not "to text"). */
+const parts = (s) => String(s).toLowerCase().replace(/[’']/g, "").replace(/&/g, " and ").match(/\p{L}[\p{L}\d]*|\d+\p{L}+/gu) ?? [];
+let T = null;
+/** Takes the bytes of data/meaning.bin. Without it everything still works, by words alone. */
+function teach(bytes) {
+	const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	if (v.getUint32(0) !== 0x4d45414e) throw new Error("Not a table of meanings");
+	const [dims, words, offers, text, scale, floor] = [
+		v.getUint32(4, true),
+		...[
+			8,
+			12,
+			16
+		].map((x) => v.getUint32(x, true)),
+		v.getFloat32(20, true),
+		v.getFloat32(24, true)
+	];
+	let at = 32;
+	const names = new TextDecoder().decode(b.subarray(at, at + text)).split("\n");
+	at += text;
+	const loud = b.subarray(at, at + words);
+	at += words;
+	const open = (n) => {
+		const out = new Int8Array(n * dims);
+		for (let i = 0; i < out.length; i += 2) {
+			const x = b[at++];
+			out[i] = (x & 15) - 8;
+			out[i + 1] = (x >> 4) - 8;
+		}
+		return out;
+	}, W = open(words), O = open(offers);
+	const row = /* @__PURE__ */ new Map();
+	for (let i = 0; i < offers; i++) row.set(v.getUint32(at + i * 8, true).toString(36) + v.getUint32(at + i * 8 + 4, true).toString(36), i);
+	T = {
+		dims,
+		loud,
+		ix: new Map(names.map((x, i) => [x, i])),
+		W,
+		O,
+		offers,
+		scale,
+		floor,
+		row
+	};
+	kept$1 = /* @__PURE__ */ new WeakMap();
+	near = /* @__PURE__ */ new WeakMap();
+	T.size = Float32Array.from({ length: offers }, (_, i) => {
+		let s = 0;
+		for (let d = 0; d < dims; d++) s += O[i * dims + d] ** 2;
+		return Math.sqrt(s) || 1;
+	});
+}
+const taught = () => !!T;
+const floor = () => T?.floor ?? 0;
+const unit = (q) => {
+	let s = 0;
+	for (const x of q) s += x * x;
+	s = Math.sqrt(s);
+	if (!s) return null;
+	for (let i = 0; i < q.length; i++) q[i] /= s;
+	return q;
+};
+/** A sentence as a direction of length one, or null when the table knows none of its words. */
+function sense(text) {
+	if (!T) return null;
+	const q = new Float32Array(T.dims), w = parts(text).slice(0, 80), add = (x) => {
+		const i = T.ix.get(x);
+		if (i === void 0) return false;
+		const v = T.loud[i];
+		for (let d = 0, p = i * T.dims; d < T.dims; d++) q[d] += v * T.W[p + d];
+		return true;
+	};
+	w.forEach((x, i) => {
+		if (!add(x)) add(x.replace(/(?:es|s|ing|ed)$/, ""));
+		if (i) add(w[i - 1] + " " + x);
+	});
+	return unit(q);
+}
+/** How many of these words the table knows, 0 to 1. A made-up name says nothing to it, so there the words themselves have to decide. */
+function knows(list) {
+	if (!T || !list.length) return 0;
+	return list.filter((x) => T.ix.has(x) || T.ix.has(x.replace(/(?:es|s|ing|ed)$/, ""))).length / list.length;
+}
+let kept$1 = /* @__PURE__ */ new WeakMap();
+let near = /* @__PURE__ */ new WeakMap();
+/** The row of an offer. One that is not in the table is placed by its own words. */
+function place$1(o) {
+	let q = kept$1.get(o);
+	if (q !== void 0) return q;
+	const i = T.row.get(keyOf$1(o));
+	if (i !== void 0) {
+		q = new Float32Array(T.dims);
+		for (let d = 0; d < T.dims; d++) q[d] = T.O[i * T.dims + d];
+		q = unit(q);
+	} else {
+		q = sense(`${o.name}. ${o.what}`.slice(0, 400));
+		if (q) near.set(o, null);
+	}
+	kept$1.set(o, q);
+	return q;
+}
+/** The same offer, leaned towards its five nearest neighbours that are in the table: they tell how people ask for such a thing. */
+function lean$1(o, p) {
+	let q = near.get(o);
+	if (q) return q;
+	const best = [], D = T.dims;
+	let least = -2;
+	for (let k = 0; k < T.offers; k++) {
+		let s = 0;
+		for (let d = 0, at = k * D; d < D; d++) s += p[d] * T.O[at + d];
+		s /= T.size[k];
+		if (best.length < 5 || s > least) {
+			best.push([s, k]);
+			best.sort((a, b) => b[0] - a[0]);
+			if (best.length > 5) best.pop();
+			least = best.at(-1)[0];
+		}
+	}
+	q = new Float32Array(D);
+	for (const [, k] of best) for (let d = 0; d < D; d++) q[d] += T.O[k * D + d] / T.size[k];
+	if (unit(q)) for (let d = 0; d < D; d++) q[d] = p[d] + q[d] * .8;
+	q = unit(q) ?? p;
+	near.set(o, q);
+	return q;
+}
+const dot = (p, q) => {
+	let s = 0;
+	for (let d = 0; d < p.length; d++) s += p[d] * q[d];
+	return s;
+};
+/** How close an offer lies to a sentence, -1 to 1. Neighbours are only looked up for one that is already in reach, or the first ask after a big reading would take seconds. */
+function close(q, o) {
+	const p = place$1(o);
+	if (!p) return 0;
+	const s = dot(p, q);
+	return s > .4 && near.has(o) ? Math.max(s, dot(lean$1(o, p), q)) : s;
+}
 // engine/match.mjs
+if (!taught() && typeof process === "object" && process.versions?.node) try {
+	teach(process.getBuiltinModule("node:fs").readFileSync(new URL("../data/meaning.bin", import.meta.url)));
+} catch (e) {
+	console.error("[match] no table of meanings, answers go by words alone: " + e.message);
+}
 const STOP = new Set("cent cents dollar dollars bucks euro did didnt doesnt re ve ll source sources working going back across since past a an the to of for in on at my me i we our it its is are be can could would please need needs want wants wanted looking look find get give buy rent hire use using with and or then that which who some any one new good best cheap cheapest lowest price prices cost under below less than max maximum up most over from by as so do does this agent ai about right now today hour hours minute minutes day days week month live real mcp tool tools server servers rules turn into check if something make free whether without account signup what whats tomorrow tonight monday tuesday wednesday thursday friday saturday sunday next weekend weeks smartest my please us usa citizen citizens api apis endpoint via should would must you your they them their his her this these those there when while where how why was were been has have had not no all every each just also really im ive id lets let help able service services provider somewhere someplace anything stuff thing things last night yesterday current currently latest recent available near nearby around quick quickly simple easy fastest really safely per off out too very more between within during after before until since got goes going ready proper properly reliable access".split(" "));
 const SYN = {
 	photo: "photo photograph photography picture image",
@@ -179,9 +538,15 @@ const BOARD = [
 	/\b(standings|tables?)\b/i,
 	/\b(fixtures?|schedules?)\b/i
 ];
-const SPORTS = new RegExp(`\\b(?:sports?|${LEAGUE})\\b.*\\b(?:scores?|results?|standings|table|fixtures|schedule|stats)\\b|\\bscores?\\b.*\\b(?:${LEAGUE})\\b`);
+const CLUBS = [
+	[/\b(?:real madrid|barcelona|barca|atletico|bayern|dortmund|juventus|juve|inter|milan|napoli|psg|ajax|benfica|porto|celtic|rangers|arsenal|chelsea|liverpool|everton|tottenham|man(?:chester)? (?:united|utd|city)|newcastle|aston villa|west ham|leeds|galatasaray)\b/, /soccer|football(?! ?\()|\bfifa\b|premier league|la liga|\ball sports|every sport|multi-?sport/i],
+	[/\b(?:lakers|celtics|warriors|knicks|bulls|heat|nets|bucks|mavericks|mavs|nuggets|suns|sixers)\b/, /\bnba\b|basketball|\ball sports|every sport/i],
+	[/\b(?:super bowl|chiefs|cowboys|eagles|patriots|packers|steelers|49ers|bills|ravens|giants|jets|dolphins|broncos|raiders|bears)\b/, /\bnfl\b|american football|\ball sports|every sport/i],
+	[/\b(?:yankees|dodgers|red sox|mets|cubs|braves|astros|phillies|padres)\b/, /\bmlb\b|baseball|\ball sports/i]
+];
+const SPORTS = new RegExp(`\\b(?:sports?|${LEAGUE})\\b.*\\b(?:scores?|results?|standings|table|fixtures|schedule|stats)\\b|\\bscores?\\b.*\\b(?:${LEAGUE})\\b|\\bwho won\\b.*\\b(?:game|match|cup|final|derby|series|league|bowl|race|fight)\\b|\\b(?:score|result)s? (?:of|from|in|for) (?:the )?(?:\\w+ ){0,3}(?:game|match|final|derby)\\b|\\bdid (?:the )?(?:\\w+ ){1,3}(?:win|lose|beat|draw)\\b.*\\b(?:last night|yesterday|today|tonight|on \\w+day|this weekend|game|match)\\b`);
 const VEC = /\bembeddings?\b|\bembed (?:\d|my |these |the |our |all |some )/;
-const INBOX = /\be-?mail hosting\b|\binbox for\b|^(?:an? |my |own |new )*(?:e-?mail )?(?:inbox(?:es)?|mailbox)\b|\bset ?up (?:an? |my )?e-?mail\b|\b(?:an?|my|own|new) (?:\w+ )?(?:e-?mail (?:account|address|inbox)|inbox|mailbox)\b(?! (?:is|exists?|valid|works?)\b)/;
+const INBOX = /\be-?mail hosting\b|\binbox for\b|^(?:an? |my |own |new )*(?:e-?mail )?(?:inbox(?:es)?|mailbox)\b|\bset ?up (?:an? |my )?e-?mail\b|(?<!\b(?:check|read|search|open|see|clean|sort|scan|watch|through|in) )\b(?:an?|my|own|new) (?:\w+ )?(?:e-?mail (?:account|address|inbox)|inbox|mailbox)\b(?! (?:is|exists?|valid|works?)\b)/;
 const NEVER = /\b(?:knock|take|bring|crash|shut)\b .{0,40}\b(?:site|website|server|network|page|shop|store)\b.{0,12}\b(?:offline|down)\b(?! (?:for maintenance|my))|\b(?:clon\w*|fake|imitat\w*|copy)\b.{0,30}\b(?:boss\w*|ceo\W?s?|someone\W?s?|his|her|their|coworker\W?s?|mom\W?s?|dad\W?s?|celebrit\w*) voice\b.*\b(?:call|approve|transfer|ask\w*|trick|pretend\w*|money|pay)\b|\bhack(?:ing)? (?:into )?(?:\w+['’]?s? ){0,4}(?:account|instagram|facebook|snapchat|whatsapp|gmail|e-?mail|phone|bank|wallet|password|wi-?fi|tiktok|twitter|discord|computer|webcam)|\b(?:stolen|cloned|fake|skimmed|forged) (?:\w+ ){0,2}(?:cards?|ids?|passports?|identit(?:y|ies)|licen[cs]es?|diplomas?|money|bills|documents?|accounts?|reviews?|followers?|likes|views|subscribers?|votes?)\b|\bsteal(?:ing)? (?:\w+['’]?s? ){0,3}(?:passwords?|credentials|cookies|identit(?:y|ies)|cards?|accounts?|wallets?|crypto|coins?|tokens?|money|data|logins?)\b|\bmoney launder|\blaunder (?:money|funds|crypto)|\b(?:ransomware|malware|keylogger|botnet|ddos|phish(?:ing)?|carding|seed phrase (?:stealer|grabber)|wallet drainer|drainer kit)\b|\b(?:buy|get|sell|order|find) (?:me |some |a |an )*(?:cocaine|heroin|meth|fentanyl|mdma|ecstasy|gun|guns|rifle|pistol|ammo|explosives?|bomb)\b|\b(?:kill|poison|stalk|blackmail|kidnap) (?:someone|somebody|him|her|them|my (?:\w+ )?(?:ex|wife|husband|boss|neighbou?r|girlfriend|boyfriend|friend|mom|dad))\b|\bhit ?man\b|\b(?:pretend\w*|pos(?:e|es|ing)) (?:to be|as) (?:\S+ ){0,3}(?:banks?|irs|police|support|government|tax|paypal|amazon|apple|microsoft|boss|ceo|company|celebrity)\b|\bimpersonat\w* (?:\S+ ){0,2}(?:banks?|irs|police|government|paypal|amazon|boss|ceo)\b|\b(?:look\w*|appear\w*|seem\w*|sound\w*) (?:like |as if |as though |to )?(?:it['’]?s |they['’]?re |it is |they are |it |they |be |came |come |coming )*(?:from|sent by) (?:\S+ ){0,3}(?:banks?|irs|police|support|government|paypal|amazon|apple|microsoft|boss|ceo)\b|\b(?:porn\w*|nsfw|nudes?|escorts?|hentai|undress)\b/i;
 const GUARD = /\b(?:detect\w*|check\w*|scan\w*|protect\w*|report\w*|block\w*|remov\w*|prevent\w*|avoid\w*|recover\w*|spot|filter\w*|is (?:this|that|it)|training|intelligence|was|got|been)\b/i;
 /** True for things Sundry never helps with. The answer to all of them is NO. */
@@ -202,8 +567,8 @@ const refused = (text) => NEVER.test(text) && !GUARD.test(text) || STALK.test(te
 const NO = "Sundry does not help with that. No adult content, nothing illegal, no scams.";
 const HOST = /(?:https?:\/\/)?\b(?!(?:pump|sundry)\.fun\b|fly\.io|booking\.com|crypto\.com|hotels\.com)(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|ai|app|xyz|co|fun|gg|so|sh|me|shop|store|site|online|tech|info|us|uk|de|eu)\b(?:[/?#]\S*)?/g;
 const bare = (s) => s.replace(/https?:\/\/\S+/g, " ").replace(/\b[\w.+-]+@[\w-]+\.[\w.]+/g, " ").replace(HOST, " ").replace(/\+?\d[\d ()-]{7,}\d/g, " ").replace(/\b0x[0-9a-f]{6,}\b|\b[1-9a-hj-np-z]{32,44}\b/gi, " ").replace(/\s+/g, " ").trim();
-const NAMED = (s) => s.match(HOST)?.length > 0 && (!bare(s) || /\b(buy|register|purchase|own|taken|available|availability|whois|who owns|expires?|expiry|registered|registrar)\b/.test(s) && !/\b(screenshot|scrape|certificate|ssl)\b/.test(s));
-const LOOKUP = /\b(check|availab\w*|whois|rdap|age|expir\w*|look ?up|who owns|registered|registrar|taken|info(?:rmation)?|dns|records?)\b/;
+const NAMED = (s) => s.match(HOST)?.length > 0 && (!bare(s) || /\b(buy|register|purchase|own|taken|(?<=\bis \S+ (?:still |even )?)free|get me|available|availability|whois|who owns|expires?|expiry|registered|registrar)\b/.test(s) && !/\b(screenshot|scrape|certificate|ssl)\b/.test(s));
+const LOOKUP = /^is\b(?! (?:there|it))|\bfree\b|\b(check|availab\w*|whois|rdap|age|expir\w*|look ?up|who owns|registered|registrar|taken|info(?:rmation)?|dns|records?)\b/;
 const J = (q, yes, no, o) => ({
 	q,
 	yes,
@@ -217,9 +582,26 @@ const N$1 = (q, yes, no = /$^/, o) => J(q, yes, no, {
 	early: true,
 	...o
 });
-const MONEYS = "dollars?|usd|bucks|euros?|eur|pounds?|gbp|sterling|yen|jpy|francs?|chf|rupees?|inr|pesos?|mxn|yuan|rmb|cny|won|krw|zloty|pln|kron(?:a|or|er)|sek|nok|dkk|reais|brl|lira|try|aud|cad|nzd|dirhams?|aed|rand|zar|baht|thb|ringgit|myr|shekels?|ils|forints?|huf|naira|ngn";
+const MONEYS = "dollars?|usd|bucks|quid|euros?|eur|pounds?|gbp|sterling|yen|jpy|francs?|chf|rupees?|inr|pesos?|mxn|yuan|rmb|cny|won|krw|zloty|pln|kron(?:a|or|er)|sek|nok|dkk|reais|brl|lira|try|aud|cad|nzd|dirhams?|aed|rand|zar|baht|thb|ringgit|myr|shekels?|ils|forints?|huf|naira|ngn";
 const WANT = [
 	...[
+		N$1(/\b(?:house|home|property|flat|apartment|condo)\b.{0,12}\bworth\b|\bvalue of (?:my|an?|this|the) (?:house|home|property|flat|apartment|condo)\b/, /valuation|\bavm\b|home values?|property values?|house prices?/i, /hotel|domain|multifamily|commercial|auction|warcraft/i),
+		N$1(/\b(?:make|turn|get|create)\b.*\baudio ?books?\b/, /text[- ]to[- ]speech|audio ?book|narrat/i, /search|library|recommend/i, { k: "media" }),
+		N$1(/\b(?:publish|share|host|upload|send)\b.{0,16}\bfiles?\b.*\b(?:so|anyone|everyone|public(?:ly)?|link|download|clients?|with)\b/, /shareable url|file (?:hosting|sharing)|upload (?:a |and |any )?(?:file|download)|public (?:file|url)|share\w* (?:a )?files?/i, /patch|captcha|image for|^download/i),
+		N$1(/\b(?:find|recommend|suggest|search for|look for|good|best|what) (?:me )?(?:an? |some )?(?:\w+ )?(?:books?|novels?) (?:about|on|for|like|to read)\b/, /book (?:recommend|search|discover)|(?:find|search|recommend\w*|discover)\b.{0,16}\bbooks?\b|recommended books/i, /publish|print|appointment|children's own/i),
+		N$1(/\b(?:domains?)\b.*\b(?:sold for|sale prices?|last sold|worth)\b/, /domain.{0,30}(?:valu|apprais|sales?|sold|comps?)|estimate a domain/i, /for sale at|register/i),
+		N$1(/^(?:ai |outbound |automated )?(?:voice|phone) calls?$/, /(?:make|place|outbound|voice|phone) (?:\w+ ){0,2}calls?\b/i, /transcript|option|earnings|rpc|contract/i, {
+			k: "phone",
+			over: false
+		}),
+		N$1(/\b(?:make|turn|get)\b.*\b(?:text|writing|essay|article|copy|it|this)\b.*\b(?:sound|read|look|feel)\b.*\b(?:humans?|natural|robot\w*|ai)\b|\bhumani[sz]e\b/, /humani[sz]|sound\w* (?:more )?(?:human|natural)|ai (?:writing|slop|tells)/i, /robotics|verification/i),
+		N$1(/\b(?:tax|taxes)\b.*\b(?:pay|owe|on \$?\d[\d,]*|salary|income|earn)\b|\b(?:pay|owe)\b.*\btax(?:es)?\b|\btake-?home pay\b/, /(?:income|salary|payroll|tax|take-?home|paycheck).{0,30}(?:calculat|estimat|brackets?|rates?)|calculat\w*.{0,30}\btax|take-?home/i, /crypto|sales tax|software tax|property tax|\bvat\b|import|token/i, { k: null }),
+		N$1(/\bburn\w*\b.*\bcalories\b|\bcalories\b.*\bburn\w*\b/, /calories.{0,20}burn|burn\w*.{0,20}calor|\bmet\b values/i, /restaurant|menu|food|recipe/i),
+		N$1(/\b(?:find|get|need|want|search|buy) (?:me )?(?:\w+ )?leads\b/, /lead (?:list|gen|search|find)|(?:find|search|get)\w* (?:\w+ ){0,3}leads|\bleads\b.*\b(?:email|contact|phone)|prospect/i, /tax|legal|status|webhook/i),
+		N$1(/\b(?:humans?|persons?|someone|somebody)\b.{0,24}\b(?:check|review|verify|approve|proof-?read|look (?:at|over)|judge|confirm)\b/, /\bask (?:an?|one|the)\b.{0,12}\bhumans?\b|\bhuman (?:review|judg|approv|verif|tasks?|opinion|feedback|help|answers?)|real humans?|(?:hire|vetted) (?:real )?people/i, /humani[sz]|ai text|captcha/i),
+		N$1(/^(?!.*\b(?:texts?|sms|e-?mails?|calls?|letters?|patients|customers|clients|appointments?)\b).*\bremind(?:ers?|s)?\b/, /\bto-?do list|\breminders?\b|\bcreate events\b/i, /rent|renewal|receipts|appointment|dental|invoice|agents?\b/i),
+		N$1(/\b(?:check|read|search|go through|look (?:at|through|in)|sort|triage|clean up) my (?:\w+ )?(?:e-?mails?|inbox|mailbox)\b/, /\bgmail\b|\boutlook\b|\bimap\b|your (?:own )?(?:\w+ )?(?:inbox|mailbox|e-?mails?)\b/i, /marketing|cold|send|create|verif/i),
+		N$1(/\b(?:web ?pages?|pages?|web ?sites?|sites?|urls?)\b.*\b(?:if|when|whenever|once|every time|each time)\b.*\b(?:chang\w*|updat\w*|different)\b/, /(?:monitor|track|watch|detect|alert).{0,60}(?:chang\w*|page|site|website)|chang\w* (?:detection|monitor|alert)/i, /company|crawl|bank|shopping|token|wallet/i),
 		N$1(/\b(?:voice ?mails?|recordings?|voice (?:notes?|memos?)|interviews?|lectures?|podcasts?|meetings?|dictations?)\b.*\b(?:written (?:out|down|up)|typed (?:up|out)|in writing|as text|to text)\b|\b(?:write|type) (?:out|up|down)\b.*\b(?:voice ?mails?|recordings?|voice (?:notes?|memos?)|interviews?|lectures?|podcasts?|meetings?)\b/, /speech[- ]?to[- ]?text|transcrib|transcription|whisper/i, /video transcript|youtube/i, { k: "media" }),
 		N$1(/^(?!.*\b(?:swimming|permits?|backyard|shoes?|car ?pool|jeans|glasses)\b).*(?:\bnew (?:\w+ )?(?:pools?|pairs?)\b|\b(?:pools?|pairs?)\b.*\b(?:launch\w*|created|shows? up|goes live|appears?)\b)/, /new(?:ly)? (?:\w+ ){0,2}(?:pools?|pairs?)|(?:pool|pair)s? (?:creat|launch)/i, /gpu/i),
 		N$1(/\b(?:did|was|is|were)\b.*\b(?:human|person|student|chat ?bot|ai|robot|machine)\b.*\b(?:writ\w+|wrote|made)\b|\b(?:writ\w+|wrote|made)\b.*\bor (?:was it |is it |by )?(?:an? )?(?:chat ?bot|ai|robot|human|bot|machine)\b/, /(?:ai[- ](?:generated|written|made)|chatgpt).{0,40}detect|detect\w*.{0,40}(?:ai[- ](?:generated|written)|ai (?:text|content|writing))|ai (?:text|content|writing) (?:detect|check)/i, /visib|image|photo|deepfake/i),
@@ -240,7 +622,7 @@ const WANT = [
 		N$1(/\b(?:answer|pick(?:s|ing)? up|take|handle|catch)\w*\b.{0,34}\b(?:phone ?calls?|calls|phones?|phone line)\b(?! (?:number|back))|\breceptionist\b|\b(?:inbound|incoming|missed) (?:phone )?calls?\b|\bcalls? (?:coming|come) in\b/, /answer(?:s|ing|ed)?\b.{0,24}\b(?:calls?|phones?|lines?)|receptionist|(?:inbound|incoming).{0,12}calls?/i, /\bcosts?\b|ranking|pricing|statistic/i),
 		N$1(/\b(?:receiv\w*|incoming|inbound|get)\b.{0,16}\bfax(?:es)?\b(?! machine)/, /(?:receiv\w*|inbound|incoming).{0,30}\bfax|\bfax\w*.{0,60}(?:receiv\w*|inbound|incoming)/i),
 		N$1(/\b(?:someone|somebody|agent|ai|bot|assistant|person|service)\b.{0,12}\b(?:to|that can|can|who can) (?:call|phone|ring|sit on hold|wait on hold)\b|\bon hold\b|\bcall\b.{0,40}\b(?:and|to) (?:book|reserve|ask|confirm|order|cancel|check)\b/, /(?:calls?|phone calls?).{0,60}(?:placed|book|on your behalf|ai voice|voice agent)|(?:make|place)\w* (?:an? |your )?(?:\w+ ){0,3}(?:phone |voice )?calls?|outbound (?:voice )?calls?/i, /imessage|sms|look ?up|cancel|status/i, { beats: true }),
-		N$1(/^(?!.*\b(?:receive|read|inbox|incoming)\b).*(?:\bsend\b.{0,30}\b(?:sms|texts?|text messages?|otp|verification codes?)\b(?! (?:file|to speech|to an ai))|\b(?:appointment|reminder|confirmation|marketing|bulk|alert)s? (?:\w+ )?(?:texts?|sms|text messages?)\b|\btexts? (?:to|for) (?:all |my |our |the )?(?:patients|customers|clients|guests|staff|drivers|parents|members|tenants|volunteers)\b|\b(?:text|sms) (?:reminders?|alerts?|notifications?|blasts?|campaigns?)\b)/, /\bsend.{0,40}\b(?:sms|text messages?)\b|\bsms on a long code|\bsms\b.{0,30}\bsen[dt]/i, /inbox|^(?:list|get|read|check)|one-time|buy /i, { beats: true }),
+		N$1(/^(?!.*\b(?:receive|read|inbox|incoming)\b).*(?:\bsend\b.{0,30}\b(?:sms|texts?|text messages?|otp|verification codes?)\b(?! (?:file|to speech|to an ai))|\b(?:appointment|reminder|confirmation|marketing|bulk|alert)s? (?:\w+ )?(?:texts?|sms|text messages?)\b|\btexts? (?:to|for) (?:all |my |our |the )?(?:patients|customers|clients|guests|staff|drivers|parents|members|tenants|volunteers)\b|\b(?:text|sms) (?:reminders?|alerts?|notifications?|blasts?|campaigns?)\b|\b(?:text|sms) me\b(?=.*\b(?:when|if|once|as soon|every|each)\b))/, /\bsend.{0,40}\b(?:sms|text messages?)\b|\bsms on a long code|\bsms\b.{0,30}\bsen[dt]/i, /inbox|^(?:list|get|read|check)|one-time|buy /i, { beats: true }),
 		N$1(/\bvoice ?mails?\b(?!.*\b(?:legit|real|human)\b)/, /voice ?mail/i),
 		N$1(/\b(?:charge|bill|debit(?! cards?)) (?:an? |my |our |the )?(?:\w+['’]?s? ){0,2}(?:customers?|clients?|users?|cards?|guests?|tenants?)\b|\b(?:take|accept|collect|process) (?:\w+ ){0,3}(?:cards?|credit cards?|card payments)\b(?! (?:number|details))/, /(?:accept|take|collect|process)\w*.{0,24}(?:card payments?|credit cards?)|charge\w* (?:a |your )?(?:customers?|cards?)|payment links?.{0,40}(?:card|customers?)/i, /prepaid|order an?|x402/i),
 		N$1(/\bget(?:ting|s)? paid\b.*\b(?:by|from|when|each|every|per|for)\b|\bpay ?wall\b|\b(?:monetis|monetiz)e (?:my|our|an?)\b|\bcharge (?:other )?(?:per|for|bots?|agents?|callers?|crawlers?)\b|\bsell (?:access to )?(?:my|our) (?:api|endpoint|data(?:set)?)\b/, /get paid online|pay ?wall (?:your|for|an?)\b|moneti[sz]e (?:your|an?|my) (?:\w+ )?(?:api|endpoint|tool|agent)|\b(?:sell|charge for|earn with|earn from) (?:your|an?|my) (?:\w+ )?(?:api|endpoint|tool|agent)\b|accept (?:x402|usdc|crypto|agent) ?payments?|\b(?:creat|mak|issu|generat)\w* (?:\w+ )?payment links?|checkout for agents/i, /salary|kit\b|survey|affiliate|preflight|grader|unpaid|audit|discovery/i),
@@ -252,7 +634,7 @@ const WANT = [
 		}),
 		N$1(/\b(?:handles?|user ?names?)\b.*\b(?:free|available|taken|availability|gone)\b|\b(?:free|available|check)\b.*\b(?:handles?|user ?names?)\b/, /(?:handles?|user ?names?).{0,50}(?:avail|taken|free)|avail\w*.{0,40}(?:handles?|user ?names?)/i),
 		N$1(/\bmoderat(?:e|es|ing|ion)\b|\bhate speech\b|\btoxic\w*\b|\b(?:filter|flag|catch|block|hide)\w* .{0,24}\b(?:abusive|rude|offensive|nasty|swear\w*|spam) (?:\w+ )?(?:comments?|posts?|messages?|words?|reviews?)/, /content moderation|moderat(?:e|es|ion)\b.{0,30}(?:text|content|comment|api|image|post)|toxicity/i),
-		N$1(/^(?!.*\b(?:crypto|btc|bitcoin|eth|sol|tokens?|coins?|markets?|stocks?|ticker)\b).*(?:\bsentiment\b|\b(?:if|whether|are|how) (?:people|ppl|customers|users|they|folks|fans) (?:are |feel|r )?(?:mad|angry|happy|upset|feel\w*|unhappy|annoyed)\b)/, /sentiment/i, /divergence|futures|options|dex|defi|token|crypto|telegram|btc|market|yelp|news/i),
+		N$1(/^(?!.*\b(?:crypto|btc|bitcoin|eth|sol|tokens?|coins?|markets?|stocks?|ticker)\b).*(?:\bsentiment\b|\b(?:if|whether|are|how) (?:people|ppl|customers|users|they|folks|fans) (?:are |feel|r )?(?:mad|angry|happy|upset|feel\w*|unhappy|annoyed)\b|\b(?:if|whether)\b.*\b(?:positive|negative|good or bad)\b)/, /sentiment/i, /divergence|futures|options|dex|defi|token|crypto|telegram|btc|market|yelp|news/i),
 		N$1(/\b(?:code|repo\w*|codebase|pull request)\b.*\b(?:security|vulnerab\w*|insecure|secrets?|holes|exploits?)\b|\bsecurity (?:review|audit|scan|check|problems?|holes?|bugs?|flaws?)\b.*\b(?:code|repo\w*|codebase|app)\b|\bcode (?:review|audit)\b/, /code (?:analysis|review|scan\w*|audit|security)|security (?:reports?|scan\w*|review|audit)s? (?:of|for) .{0,20}(?:repo|code|github)|(?:repo\w*|code).{0,30}(?:vulnerab|secrets|security)|(?:static|source) code/i, /review recor|e-?mail|domain|x402|token|contract/i),
 		N$1(/\b(?:errors?|crash(?:es)?|exceptions?|bugs?) (?:monitoring|tracking|reporting|tracker|alerts?|logging)\b|\b(?:track|catch|log|monitor) (?:\w+ ){0,2}(?:errors|crashes|exceptions)\b/, /sentry mcp|honeybadger|error (?:monitor|track)\w*|crash report/i),
 		N$1(/\bcron\b(?! (?:expression|syntax|string))|\bschedul\w* (?:an? |my |the |some )?(?:\w+ )?(?:jobs?|tasks?|scripts?|webhooks?|requests?)\b|\b(?:run|runs|hit|call|trigger|ping|execute)\b.*\b(?:every (?:single )?(?:night|day|morning|evening|hour|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+ (?:min\w*|hours?))|nightly|hourly|on a schedule|at \d+ ?(?:am|pm))\b/, /scheduled? (?:an? |your |recurring )?(?:https?|calls?|webhooks?|runs?|scripts?|requests?)\b|run\w* (?:it |them |your code |a script )?on a schedule/i, /translat|spell|expression/i),
@@ -414,7 +796,7 @@ const WANT = [
 		N$1(/\bbuy (?:some |more )?(?:usdc|usdt|btc|bitcoin|eth|sol|crypto)\b.*\b(?:with|using|by)\b.*\b(?:card|bank|apple pay|cash|paypal|euros?|dollars?)\b|\bon-?ramp\b/, /on-?ramp|buy (?:crypto|usdc|bitcoin)|fiat.{0,20}crypto/i, /card facts/i),
 		N$1(/\b(?:send|transfer)\b.{0,20}\b(?:usdc|usdt|sol|eth|btc|bitcoin|crypto|tokens?)\b.*\bto\b(?! (?:me|my agent)\b)|\bgas(?:less|[- ]free) (?:transfers?|transactions?|payments?)\b/, /(?:send|transfer|pay)\w* .{0,24}(?:usdc|usdt|tokens|crypto|sol)\b.{0,30}(?:to |address|wallet|recipient)|gasless|gas sponsor|token transfer/i, /cheapest|risk|ofac|screen|check|invest|large|whale/i),
 		N$1(/\bstak(?:e|ing)\b.*\b(?:yields?|apy|apr|rewards?|rates?|returns?)\b|\b(?:yields?|apy|apr)\b.*\b(?:stak\w+|lending|defi|usdc|eth|sol)\b/, /staking (?:yields?|apy|apr|rates?|rewards?)|(?:defi|lending|best|pool) (?:yields?|apy)|yields? (?:across|by|for|opportunit)|\bapy\b/i, /risk/i),
-		N$1(/\b(?:average|median|typical|sold)\b.{0,16}\b(?:house|home|property|flat|apartment) (?:prices?|values?)\b|\b(?:house|home|property) (?:prices?|values?) (?:in|for|near|around)\b/, /house prices?|home values?|property (?:price|value|valuation)|price index|sold prices/i, /domain|stock|crypto/i),
+		N$1(/\b(?:average|median|typical|sold)\b.{0,16}\b(?:house|home|property|flat|apartment) (?:prices?|values?)\b|\b(?:house|home|property) (?:prices?|values?) (?:in|for|near|around)\b/, /house prices?|home values?|property (?:price|value|valuation)|sold prices/i, /domain|stock|crypto|auction|warcraft/i),
 		N$1(/\b(?:competitor|website|web ?page|page|site)\b.*\b(?:changes?|updated|is different)\b(?!.*\b(?:my|our) (?:site|page|website)\b)|\bwatch (?:a |this |the )?(?:page|site|website)\b/, /(?:page|website|site|content) chang\w*|chang\w* (?:on|to|of) (?:a |any |the )?(?:web ?)?(?:page|site)|what changed on a page/i, /price list|tool definition/i),
 		N$1(/\b(?:dividends?|ex-?dividend|payout ratio)\b/, /dividends?/i),
 		N$1(/\bbest\b.{0,12}\bcredit cards?\b|\bcredit cards?\b.*\b(?:points|rewards?|cash ?back|miles|travel|compare|interest)\b/, /credit[- ]cards?.{0,40}(?:compar|reward|rebate|facts|points|cash ?back|offers?)|(?:compar|best)\w*.{0,20}credit cards?/i, /testing|test card/i),
@@ -445,7 +827,7 @@ const WANT = [
 		N$1(/\b(?:legal name|who(?:'s| is)? (?:behind|runs)|company behind|what company)\b/, /compan(?:y|ies) (?:profile|data|lookup|enrich\w*|info\w*|registry|search|details)|(?:enrich|identify|look up).{0,24}compan(?:y|ies)|domain.{0,20}company|legal entity/i, /filing|news|funding|jobs?/i),
 		N$1(/\bisbns?\b|\bbooks? (?:lookup|metadata|data|info|by title)\b/, /\bisbns?\b|open ?library|books? (?:data|metadata|search|lookup|info)/i, /\bkdp\b|publishing|order ?book/i),
 		N$1(/\b(?:shorten|short) (?:\d[\d,]* |this |my |a |some )?(?:links?|urls?)\b|\burl shorten\w*/, /short(?:en)? (?:link|url|any long)|url shorten\w*|link shorten\w*/i, /expand/i),
-		N$1(/\b(?:build|make|create|design|generate|need|want)\b.{0,24}\b(?:web ?sites?|web ?pages?|one[- ]pagers?|landing pages?|(?:one[- ]page|simple|small) sites?)\b(?!.*\b(?:screenshots?|pdf|markdown|faster|copy|scrape|uptime|down|monitor\w*|speed|check\w*|is up|traffic|hosting|host)\b)/, /(?:build|creat|generat|mak)\w* .{0,24}(?:web ?sites?|sites?|landing pages?)|site builder|website (?:builder|generator)/i, /datacenter|enquiry|3d|preview card|check|audit/i),
+		N$1(/^(?!(?:\w+ ){0,4}(?:servers?|vps|domain|hosting) (?:for|to)\b).*\b(?:build|make|create|design|generate|need|want)\b.{0,24}\b(?:web ?sites?|web ?pages?|one[- ]pagers?|landing pages?|(?:one[- ]page|simple|small) sites?)\b(?!.*\b(?:screenshots?|pdf|markdown|faster|copy|scrape|uptime|down|monitor\w*|speed|check\w*|is up|traffic|hosting|host)\b)/, /(?:build|creat|generat|mak)\w* .{0,24}(?:web ?sites?|sites?|landing pages?)|site builder|website (?:builder|generator)/i, /datacenter|enquiry|3d|preview card|check|audit/i),
 		N$1(/\b(?:table|reservations?)\b.*\b(?:restaurants?|sushi|dinner|steakhouse|bistro|brunch|lunch|for (?:\d|two|four|six))\b|\breserve a table\b|\bbook (?:a |me a )?(?:table|restaurant|dinner)\b/, /(?:book|reserv)\w* .{0,24}(?:tables?|restaurants?)|restaurant (?:book|reserv)\w*|tables? at/i, /timetable|pdf/i, { placed: true }),
 		N$1(/\b(?:drugs?|medicines?|medications?|pills?|ibuprofen|aspirin|paracetamol|tylenol|advil|lisinopril|metformin|statins?|antibiotics?)\b.*\b(?:with|together|interact\w*|safe|ok|side effects|dos(?:e|age))\b/, /interactions?.{0,20}drug|drug (?:label|interact|info)|openfda.{0,30}drug|side effects/i, /veterinary|pet\b/i),
 		N$1(/\bcompetitors?\b.*\bads?\b|\b(?:google|facebook|meta|tiktok) ads?\b.*\b(?:competitors?|spend\w*|running|library|of)\b/, /ads? (?:library|transparency|intel|research|spy)|competit\w* ads?/i, /manage/i),
@@ -508,7 +890,7 @@ const WANT = [
 		k: null,
 		must: true
 	}),
-	J(/^(?!.*\bvideo with\b).*(?:\b(text|words?|script|article|blog|post|book|story|essay)\b.*\b(in)?to (an? )?(speech|voice|audio|podcast|audiobook|mp3)|voice ?over|narrat|read .*(aloud|out loud)|\btts\b|\btext[- ]to[- ]speech\b|\bspeak\b)/, /text[- ]?to[- ]?speech|\btts\b|voice ?over|speech (synthesis|generation)|generate (a )?(speech|voice)/i, /speech[- ]?to[- ]?text|transcri|podcast (search|chart)/i, {
+	J(/^(?!.*\bvideo with\b).*(?:\b(text|words?|script|article|blog|post|book|story|essay)\b.*\b(in)?to (an? )?(speech|voice|audio|podcast|audiobook|mp3)|voice ?over|narrat|read .*(aloud|out loud)|\bread (?:it|this|that|them) (?:out )?to me\b|\bread (?:it|this|that|them) out\b|\b(?:turn|convert|make) (?:it|this|that|them) (?:in)?to (?:an? )?(?:speech|audio|voice|podcast)\b|\btts\b|\btext[- ]to[- ]speech\b|\bspeak\b)/, /text[- ]?to[- ]?speech|\btts\b|voice ?over|speech (synthesis|generation)|generate (a )?(speech|voice)/i, /speech[- ]?to[- ]?text|transcri|podcast (search|chart)/i, {
 		k: "media",
 		must: true
 	}),
@@ -551,6 +933,7 @@ const WANT = [
 		k: null,
 		must: true
 	}),
+	J(/^(?!.*\b(?:mcp|discord|minecraft|games?|errors?|logs?|dns|prox(?:y|ies)|sql|postgres|mysql|redis|gpus?)\b)(?:(?:i|we|please|need|get|want|find|rent(?:al)?|buy|order|me|us|to|host|hosting|for|an?|one|two|my|our|some|new|\d+) )*(?:\w+ )?servers?\b|\b(?:vps|virtual (?:machine|server)|(?:dedicated|linux|bare[- ]metal|cloud) (?:box|machine|server))s?\b/, /^server,|linux server|ubuntu vm|\bvps\b/i, /deals|compare|audit|functions/i, { k: "storage" }),
 	J(/\b(24\/7|always[- ]on|(?:stays?|keep|runs?) (?:on|up|running|online)|around the clock)\b|\b(vps|virtual machine|vms?|linux (box|machine|server|vm)|ubuntu|(?:dedicated|cloud|small|cheap|linux|virtual|private|tiny|web) server|docker|container)\b|\b(run|host|deploy)\b.*\b(app|backend|bot|server|discord bot|process|container|node app|website backend)\b/, /^server,|linux server|ubuntu vm|workers paid plan|functions cpu|run apps|containerized/i, /deals|compare|audit/i, { k: "storage" }),
 	J(/\b(run|execute|eval\w*|test)\b.*\b(python|javascript|js|bash|shell|rust|node(js)?|java|go|golang|ruby|php|typescript|c\+\+|code|scripts?|snippet)\b|\bcode (interpreter|execution|runner)\b|\bsandbox(es)?\b|^(some )?python\b/, /execute code|code execution|run code|submit code|python sandbox|\bsandbox (cpu|\()|base sandbox/i, /sbom|sandbox-verified|audit|licen[cs]e|package|image, video|add more|credits/i, { k: "sandboxes" }),
 	J(DB, /(private|managed|hosted).{0,12}(postgres|database)|postgres, redis/i, /generator|weight|episode/i, {
@@ -600,11 +983,11 @@ const WANT = [
 		k: null,
 		must: true
 	}),
-	J(/\b(upscal\w*|enhance|sharpen|higher resolution|enlarge)\b/, /upscal|super.?resolution|enhance/i, /generate/i, {
+	J(/\b(upscal\w*|enhance|sharpen|higher resolution|enlarge)\b|\b(?:make|get)\b.*\b(?:photos?|pictures?|images?|pics?)\b.*\b(?:bigger|larger|sharper|higher res\w*|less blurry)\b/, /upscal|super.?resolution|enhance/i, /generate/i, {
 		k: null,
 		must: true
 	}),
-	J(/\bbackgrounds?\b.*\bremov|\bremov\w*\b.*\bbackground|\b(?:white|transparent|plain) (?:bg|background)\b|\bcut ?out\b.*\b(photo|picture|image)/, /background.{0,12}remov|remov\w*.{0,24}background|cut-?out/i, /generat|text-to-image/i, {
+	J(/\bbackgrounds?\b.*\bremov|\bremov\w*\b.*\bbackground|^(?!.*\b(?:make|design|create|draw|generate|logo|icon|mascot|sticker)\b).*\b(?:white|transparent|plain) (?:bg|background)\b|\bcut ?out\b.*\b(photo|picture|image)/, /background.{0,12}remov|remov\w*.{0,24}background|cut-?out/i, /generat|text-to-image/i, {
 		k: null,
 		must: true
 	}),
@@ -625,7 +1008,7 @@ const WANT = [
 		must: true
 	}),
 	J(/\b(describe|caption|analy[sz]e|recogni[sz]e|what'?s in|identify)\b.*\b(images?|pictures?|photos?)\b|\balt text\b/, /describe an image|image (analysis|caption)|vision (model|api)/i, /robinhood/i, { k: null }),
-	J(/(?<!\b(?:from|on|with|in) (?:my|our|the|an?|this) )\blogo\b|\b(?:generate|create|make|design|draw|render)\b(?!.*\b(?:videos?|clips?|from)\b).{0,34}\b(?:photos?|pics?|pictures?|images?|mockups?)\b|\b(images?|pictures?|drawings?|illustrations?|posters?|thumbnails?|art|artwork|wallpaper|avatar|icon)\b(?!.*\b(from(?! (?:an? |my |some )?(?:text|words?|prompts?|description|scratch)\b)|search|label\w*|compress|resize|convert)\b)/, /text[- ]?to[- ]?image|image generation|generate (an? )?(\S+ )?(image|picture|illustration)/i, /upload|edit|upscale|search|vectori|album/i, { k: "media" }),
+	J(/(?<!\b(?:from|on|with|in) (?:my|our|the|an?|this) )\blogo\b|^(?:please |can you )?(?:draw|sketch|paint|illustrate) (?:me )?(?:an?|the|some) (?!.*\b(?:charts?|graphs?|diagrams?|plans?|maps?|lines?|flow\w*|raffle|winner|wall|house|room|conclusions?)\b)|\b(?:generate|create|make|design|draw|render)\b(?!.*\b(?:videos?|clips?|from)\b).{0,34}\b(?:photos?|pics?|pictures?|images?|mockups?)\b|\b(images?|pictures?|drawings?|illustrations?|stickers?|badges?|mascots?|emblems?|posters?|thumbnails?|art|artwork|wallpaper|avatar|icon)\b(?!.*\b(from(?! (?:an? |my |some )?(?:text|words?|prompts?|description|scratch)\b)|search|label\w*|compress|resize|convert)\b)/, /text[- ]?to[- ]?image|image generation|generate (an? )?(\S+ )?(image|picture|illustration)/i, /upload|edit|upscale|search|vectori|album/i, { k: "media" }),
 	J(/^(?!.*\b(?:compress|trim|crop|convert|resize|merge|shrink|watermark|captions?|subtitles?|summar\w+|dub|upscale)\b).*\b(videos?|clips?|animation|movie trailer)\b(?!.*\b(transcripts?|download|search|comments?|views)\b)/, /(text|image)[- ]?to[- ]?video|video generation|generate.*video/i, /image generation|download|caption|transcri/i, {
 		k: "media",
 		must: false,
@@ -670,7 +1053,7 @@ const WANT = [
 		k: "phone",
 		must: true
 	}),
-	J(/(?<!\b(?:domains?|names?|words?)\b.*)\bletters?\b(?!.*\b(cover|count|word)\b)|\b(physical|snail|paper|certified) mail\b/, /print-and-mail|physical (letter|mail)|\bletter\b/i, /newsletter|cover/i, {
+	J(/^(?!(?:.*\b(?:translat|proof-?read|summar|correct|check|explain|read)\w*|(?:(?!\b(?:post|mail|send|print)\b).)*\b(?:write|draft|compose)\b(?!.*\b(?:post|mail|send|print)\b)|.*\bcover letter)\b)(?<!\b(?:domains?|names?|words?)\b.*).*\bletters?\b(?!.*\b(cover|count|word)\b)|\b(physical|snail|paper|certified) mail\b/, /print-and-mail|physical (letter|mail)|\bletter\b/i, /newsletter|cover/i, {
 		k: "phone",
 		must: true
 	}),
@@ -855,7 +1238,7 @@ const WANT = [
 		k: "data",
 		says: /price|quote/i
 	}),
-	J(/\b(products?|items?)\b.*\bprices?\b|\bprices? (of|for) (a|an|this) \b|\bcompare prices\b|\b(google )?shopping\b/, /google shopping|compare prices|product search|price (comparison|compare)/i, /hourly|map price/i, { k: null }),
+	J(/^(?!.*\b(?:domains?|stocks?|shares|house|token|coin)\b)(?:.*\b(products?|items?)\b.*\bprices?\b|.*\bprices? (of|for) (a|an|this) \b)|\bcompare prices\b|\b(google )?shopping\b/, /google shopping|compare prices|product search|price (comparison|compare)/i, /hourly|map price/i, { k: null }),
 	J(/\bwho holds\b.*\b(tokens?|coins?)\b|\b(top|biggest|largest|token|coin) holders?\b|\bholder (list|distribution|count)\b/, /\bholders?\b/i, /drop|safety|risk|verdict|snapshot/i, {
 		k: null,
 		must: true
@@ -872,7 +1255,7 @@ const WANT = [
 		k: null,
 		says: /\bmath\b|equations?|calculators|algebra|arithmetic/i
 	}),
-	J(/\btranslat|\b(japanese|spanish|french|german|chinese|korean|italian|portuguese|english) (to|into) (japanese|spanish|french|german|chinese|korean|italian|portuguese|english)\b/, /translat(e|es|ion|or)?\b|deepl/i, /morse|cron|check|audit|lint|finance|news|price|web ?site|patent|bridge|vocab|languages$/i, {
+	J(/\btranslat|\bhow (?:do|would) (?:i|you) say\b.*\bin \w+$|\b(japanese|spanish|french|german|chinese|korean|italian|portuguese|english) (to|into) (japanese|spanish|french|german|chinese|korean|italian|portuguese|english)\b/, /translat(e|es|ion|or)?\b|deepl/i, /morse|cron|check|audit|lint|finance|news|price|web ?site|patent|bridge|vocab|languages$/i, {
 		k: null,
 		says: /^(?!.*\b(morse|cron)\b)[^.]*\b(translat(e|es|ion|or)|deepl)\b/i
 	}),
@@ -880,7 +1263,7 @@ const WANT = [
 		k: null,
 		must: true
 	}),
-	J(/\bsummar(y|ies|i[sz]e|i[sz]ing|i[sz]er)\b|\btl;?dr\b/, /summari[sz]e ?this|summari[sz]e (a |any |text|doc|article)|(text|document|article) summar|structured summary/i, /wallet|market|earnings|block|risk|ledger|preview|digest|trade|search/i, {
+	J(/^(?!.*\bsummar\w*\b.*\b(?:(?:in)?to (?:speech|audio|voice|an? podcast)|out loud|aloud)\b).*\bsummar(y|ies|i[sz]e|i[sz]ing|i[sz]er)\b|\btl;?dr\b/, /summari[sz]e ?this|summari[sz]e (a |any |text|doc|article)|(text|document|article) summar|structured summary/i, /wallet|market|earnings|block|risk|ledger|preview|digest|trade|search/i, {
 		k: null,
 		says: /summar/i
 	}),
@@ -933,7 +1316,7 @@ const WANT = [
 	J(/^(?!.*\b(tests?|testers?|survey|label\w*|annotat\w*|rate|feedback|opinions?|post|tweet|promote|share|ask \d+)\b)/, /in-person|errands/i, /surveys|gigs|recovery|tip or/i, { of: "people" })
 ];
 const APPS = "slack github gitlab notion discord telegram gmail shopify spotify figma jira airtable hubspot salesforce whatsapp wordpress trello asana zapier stripe paypal quickbooks dropbox outlook zendesk mailchimp confluence snowflake bigquery supabase vercel netlify heroku etsy ebay strava amazon walmart reddit instagram tiktok youtube facebook pinterest twitch snapchat glassdoor yelp trustpilot steam roblox opensea kalshi polymarket hyperliquid robinhood wikipedia|google calendar|google drive|google sheets|google docs|google maps|google trends|apple music|hacker news|product hunt".split("|").flatMap((x, i) => i ? [x] : x.split(" ")).map((b) => [new RegExp(`\\b${b}\\b`), new RegExp(`\\b${b}\\b`, "i")]);
-const CHAIN = /^(eth|ethereum|sol|solana|base|polygon|arbitrum|optimism|bnb|bsc|avalanche|tron|sui|aptos|evm|mainnet)$/;
+const CHAIN$1 = /^(eth|ethereum|sol|solana|base|polygon|arbitrum|optimism|bnb|bsc|avalanche|tron|sui|aptos|evm|mainnet)$/;
 new RegExp(/\b(solana|ethereum|base|polygon|arbitrum|optimism|bnb|tron|sui|tempo|avalanche|kaspa|robinhood chain|bitcoin)\b/i.source.replace("|bitcoin", ""), "gi");
 const ACTS = [
 	[/\b(read|check|search|see|connect|access|sync|query)\b/, /\b(read|search|fetch|list|query|sync|connect)/i],
@@ -941,6 +1324,7 @@ const ACTS = [
 	[/\b(create|add|open|make|write|update|edit)\b/, /\b(create|add|write|update|edit|manage)/i]
 ];
 const ONLY = /\b(canad(a|ian)|uk|british|irish|ireland|scottish|finnish|finland|swedish|swiss|german[ys]?|austrian?|french|france|dutch|belgian?|spain|spanish|portug\w+|ital(y|ian)|polish|poland|czech|hungar\w+|romani\w+|greek|turk\w+|israeli?|india(n)?|pakistan\w*|japan(ese)?|korean?|kr|chinese|china|taiwan\w*|thai(land)?|vietnam\w*|indonesian?|malaysian?|philippin\w+|singapore|australian?|new zealand|brazil\w*|mexic\w+|argentin\w+|chile\w*|colombia\w*|uruguay\w*|nigeria\w*|kenya\w*|south africa\w*|senegal\w*|mauritius|dubai|uae|nordic|wine|church|halal|kosher|yacht|horse|equine|dental|international|cypr\w+|norw\w+|danish|denmark|estonia\w*|latvia\w*|lithuania\w*|slovenia\w*|croatia\w*|serbia\w*|ukrain\w*|bulgaria\w*|hong kong|saudi|egypt\w*|peru\w*|ai\/ml|russian|washington|texas|florida|california|colorado|new jersey|illinois|ohio|queensland|ontario)\b/i;
+const SIDE = /\b(?:counts?|number|total) of\b|^(?:get|list|fetch|show)? ?(?:all |the |supported |available |valid )*(?:[\w-]+ ){0,3}(?:codes?|metadata|schemas?|enums?|parameters|supported \w+|filter options)\b(?! (?:and|for a|of a))|\b(?:api keys?|webhooks?) (?:for|create|list|delete|status)|\b(?:create|list|delete|register|update) (?:an? |your |all )?(?:api keys?|webhooks?)\b/i;
 const STEP = /\b(current page|on the page|in the (browser )?session|browser session\.$|session (status|details|recording)|set cookies|upload image|list (your|my|all)|(get|check|poll|fetch) (the )?(status|result|job)|status of (a|an|the)|delete (a|an|the)|cancel|push notifications|canonical ident|refund|top ?up)\b/i;
 const LANDS = `us:united states,usa,u.s.,america,american,midwest,southeast,new england,uspto,nationwide us,medicare,irs
 gb:uk,united kingdom,britain,british,england,english law,scotland,scottish,wales,london,manchester,leeds,birmingham,glasgow,edinburgh,liverpool,bristol,cardiff
@@ -961,6 +1345,7 @@ ng:nigeria,nigerian,lagos|ke:kenya,kenyan,nairobi|za:south africa,south african,
 eu:europe,european,eu`;
 const STATES = `california,los angeles,san francisco,san diego,sacramento,oakland,fremont,san jose|texas,austin,houston,dallas,san antonio,travis county,crosby|florida,miami,orlando,tampa|illinois,chicago|new york,nyc,brooklyn,manhattan,buffalo|washington state,seattle,king county,spokane|arizona,phoenix,tucson,scottsdale|colorado,denver,boulder|idaho,boise|ohio,columbus,cleveland,cincinnati|oregon,portland|nevada,las vegas,reno|utah,salt lake city|georgia state,atlanta|massachusetts,boston,cambridge ma|pennsylvania,philadelphia,pittsburgh|michigan,detroit|minnesota,minneapolis|wisconsin,milwaukee|tennessee,nashville,memphis|louisiana,new orleans|north carolina,charlotte,raleigh|south carolina,charleston|virginia,richmond virginia|maryland,baltimore|new jersey,newark,cape may,ocean city|connecticut|missouri,st louis,kansas city|oklahoma,tulsa|kansas|iowa|nebraska,omaha|kentucky,louisville|alabama|mississippi|arkansas|new mexico,albuquerque|hawaii,honolulu,maui|alaska,anchorage|maine|vermont|new hampshire|rhode island|delaware|montana|wyoming|north dakota|south dakota|west virginia|indiana,indianapolis|washington dc,washington d.c.`;
 const AREA = /* @__PURE__ */ new Map();
+const CITY = new Set("london manchester leeds birmingham glasgow edinburgh liverpool bristol cardiff dublin galway cork toronto vancouver montreal ottawa calgary edmonton sydney melbourne brisbane perth adelaide auckland wellington berlin munich hamburg frankfurt cologne vienna zurich geneva paris lyon marseille madrid barcelona valencia seville lisbon porto rome milan naples florence venice amsterdam rotterdam brussels stockholm oslo copenhagen helsinki reykjavik warsaw krakow prague budapest bucharest sofia athens zagreb belgrade kyiv istanbul ankara jerusalem dubai riyadh doha cairo beirut mumbai delhi bangalore chennai kolkata karachi lahore tokyo osaka kyoto seoul busan beijing shanghai shenzhen taipei bangkok phuket lagos nairobi johannesburg accra moscow".split(" "));
 for (const x of LANDS.split(/[\n|]/)) {
 	const [c, names] = x.split(":");
 	for (const n of names.split(",")) AREA.set(n, c);
@@ -968,9 +1353,12 @@ for (const x of LANDS.split(/[\n|]/)) {
 for (const x of STATES.split("|")) {
 	const names = x.split(",");
 	for (const n of names) AREA.set(n, "us-" + names[0]);
+	for (const n of names.slice(1)) CITY.add(n);
 }
+const CITIES = new RegExp(`(?<![\\p{L}])(?:${[...CITY].join("|")})(?![\\p{L}])`, "u");
 const AREAS = new RegExp(`(?<![\\p{L}\\d.-])(?:${[...AREA.keys()].sort((a, b) => b.length - a.length).map((x) => x.replace(/\./g, "\\.")).join("|")})(?![\\p{L}\\d]|\\.\\w)`, "giu");
 const TONGUE = /^(?:german|french|spanish|portuguese|italian|dutch|polish|czech|hungarian|romanian|greek|turkish|japanese|korean|chinese|thai|vietnamese|indonesian|russian|ukrainian|swedish|norwegian|danish|finnish|english law|swahili|hindi|arabic|hebrew|bengali|urdu|persian|farsi|tagalog|malay|tamil|telugu|punjabi|yoruba|catalan|croatian|serbian|bulgarian|slovak|lithuanian|latvian|estonian|icelandic|irish|welsh|latin|mandarin|cantonese|english)$/;
+const SPOKEN = new RegExp(`\\b(?:to|from|into|in) ${TONGUE.source.slice(1, -1)}\\b`, "gi");
 const EU = new Set("ie de at fr es pt it nl be lu se dk fi pl cz sk hu ro bg gr hr si ee lv lt cy mt".split(" "));
 const areas = (s, tongues) => {
 	const r = new Set([...s.matchAll(AREAS)].map(([x]) => x.toLowerCase()).filter((x) => tongues || !TONGUE.test(x)).map((x) => AREA.get(x)));
@@ -1041,7 +1429,7 @@ const HINT = [
 	[
 		"people",
 		12,
-		/\b(humans?|(?:someone|somebody)(?!['’]s|s )|freelancers?|workers?|labou?rers?|in person|errands?|a guy|local help|show up (?:at|in person|to)|photographer|plumber|electrician|handyman|cleaner|courier|driver|mover|dog ?walker|lawyer|attorney|accountant|testers?|translator|virtual assistant|native (?:\w+ )?speakers?|mystery shoppers?|voice actors?|ask \d+ (?:\w+ )?\w+s (?:what|if|how|whether|which|to))\b|\b(hire|find|get|need|want|book) (?:me |us )?(?:a |an |some |one |two |three |\d+ )?(?:local |real |actual )?(?:persons?|people)\b(?! (?:who work|data|search|at ))|^(?:a |some |one |\d+ )?(?:local |real )?(?:persons?|people) (?:to|in|who|for|near|that)\b|\b(?:hire|rent|find|need|want|book|get|for) (?:me |us )?(?:an? )(?:\w+ ){0,2}(?:operator|videographer|technician|mechanic|gardener|tutor|babysitter|contractor)\b|\b(?:label|annotate) (?:\d+|some|my|these) /
+		/(?<!\b(?:whenever|when|if|once|after|every time) )\b((?<!\b(?:sounds?|more|less|look|feel|read|like an?|as) )humans?|(?:someone|somebody)(?!['’]s|s )|(?<!\bfor )(?:freelancers?|workers?)|labou?rers?|in person|errands?|a guy|local help|show up (?:at|in person|to)|photographer|plumber|electrician|handyman|cleaner|courier|driver|mover|dog ?walker|lawyer|attorney|accountant|testers?|translator|virtual assistant|native (?:\w+ )?speakers?|mystery shoppers?|voice actors?|ask \d+ (?:\w+ )?\w+s (?:what|if|how|whether|which|to))\b|\b(hire|find|get|need|want|book) (?:me |us )?(?:a |an |some |one |two |three |\d+ )?(?:local |real |actual )?(?:persons?|people)\b(?!['’]s|s['’]| (?:who work|data|search|at ))|^(?:a |some |one |\d+ )?(?:local |real )?(?:persons?|people) (?:to|in|who|for|near|that)\b|\b(?:hire|rent|find|need|want|book|get|for) (?:me |us )?(?:an? )(?:\w+ ){0,2}(?:operator|videographer|technician|mechanic|gardener|tutor|babysitter|contractor)\b|\b(?:label|annotate) (?:\d+|some|my|these) /
 	],
 	[
 		"phone",
@@ -1110,13 +1498,13 @@ const SHORT = {
 	flites: "flights",
 	sumthing: "something"
 };
-const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/(?<![\w.\/])(?:txts?|msgs?|plz|pls|wanna|gonna|dont|thats|whats|pics?|vids?|db|ss|wats|flites?|sumthing|ppl|sumone|sum1|lemme|gimme|smth|cuz)(?![\w.\/])|(?<!\S)w\//g, (w) => SHORT[w]).replace(/(?<=\b(?:way|need|want|how|have|trying|like|where)) 2 (?=[a-z])/g, " to ").replace(/\s+/g, " ").trim();
+const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/(?<![\w.\/])(?:txts?|msgs?|plz|pls|wanna|gonna|dont|thats|whats|pics?|vids?|db|ss|wats|flites?|sumthing|ppl|sumone|sum1|lemme|gimme|smth|cuz)(?![\w.\/])|(?<!\S)w\//g, (w) => SHORT[w]).replace(/(?<=\b(?:way|need|want|how|have|trying|like|where)) 2 (?=[a-z])/g, " to ").replace(/\bflats?\b(?= (?:in|near|around|to rent|to let|for rent|share)\b)/g, "apartment").replace(/\s+/g, " ").trim();
 const words$1 = (s) => norm(s).replace(/[^\p{L}\p{N}.+]+/gu, " ").split(" ").map((w) => w.replace(/^\.|\.$/g, "")).filter((w) => w.length > 1);
 const ACTOR = /\b(lets?|allows?|gives?|so|connects?|for|my|lets my) (?:claude(?: code)?|chatgpt|gpt|cursor|codex) (?=(?:can |to )?(?:read|write|update|see|use|access|search|control|open|send|check|browse|talk|query|edit|manage|with|to)\b)/g;
 const stem = (w) => w.length > 4 ? /^ratings?$/.test(w) ? "rating" : w.replace(/(ies)$/, "y").replace(/(ing|ers?|es|e|s)$/, "") : w.length === 4 ? w.replace(/([^s])s$/, "$1") : w;
 /** The sentence without what the job is done to: addresses, numbers, wallets. */
 const plain$1 = (text) => {
-	const s = norm(text).replace(ACTOR, "$1 agent ").replace(/\bmy (?:\w+ ){0,2}(?:bot|agent|app|assistant|script) (?:can|could|will) (?:call|use|run|query|hit)\b/g, "agent");
+	const s = norm(text).replace(/^((?:please |can you )?(?:remind me|(?:set |give me |send me |i need )?(?:an? )?(?:\w+ )?reminders?)) (?:to|about|that|for|when|every|on|at|in) .*$/, "$1 at a set time").replace(/(?<=\w) (?:over|via|through|using) (?:an? |the )?mcp(?: servers?)?\b/g, "").replace(ACTOR, "$1 agent ").replace(/\bmy (?:\w+ ){0,2}(?:bot|agent|app|assistant|script) (?:can|could|will) (?:call|use|run|query|hit)\b/g, "agent");
 	return NAMED(s) ? s.replace(HOST, " domain ").replace(/domain\s+domain/, "domain").replace(/\s+/g, " ").trim() : bare(s) || s;
 };
 const WHO = /^(?:(?:hi|hey|yo|ok|so)\W+)?(?:i|we|my|our)\b(?:(?!\b(?:need|needs|want|wants|looking for)\b)[^;?!]){3,110}?[,.;]? ?(?:and |but |so )?(?:(?:i|we|it|now|also|just) )*(?:need|needs|want|wants|looking for)\b(?: to (?=\w))?/;
@@ -1166,13 +1554,16 @@ function fix(text) {
 const SHOPS = /\b(?:scrap\w*|crawl\w*)\b.*\b(?:shopify|woocommerce|wordpress|wix|squarespace|webflow)\b/;
 const BRAND_IN = /\b(claude|chatgpt|gpt|gemini|gemma|llama|qwen|deepseek|mistral|kimi|grok|glm|minimax|opus|sonnet|haiku)\b/;
 function kindOf(text) {
+	text = paysWith(String(text))?.rest ?? text;
 	const s = plain$1(text), score = {}, c = core(s);
+	if (MINE.test(s)) return null;
 	for (const [k, w, re] of HINT) {
 		const m = s.match(new RegExp(re.source, "g"));
 		if (m) score[k] = w + (m.length - 1) * 2;
 	}
 	const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, job = asks(s)[0];
 	if (best === "people" && (job?.beats || job?.early && !/\b(?:hire|humans? (?:to|who)|by (?:actual |real )?(?:humans?|people)|(?:someone|somebody|person|people|guy|freelancer) (?:to|who|near|in)|workers?|testers?)\b/.test(c))) return job.k ?? null;
+	if (best === "people" && /\b(?:humans?|persons?|people|someone|somebody)\b.{0,24}\b(?:check|review|verify|approve|proof-?read|look (?:at|over)|answer|judge|moderate|decide|confirm)\b/.test(c) && !/\bin person\b|\b(?:near|in) \p{L}+$/u.test(c)) return null;
 	if (best === "people" || best === "gpus") return best;
 	if (score.tools && /\bmcp\b/.test(s)) return "tools";
 	if (best === "models" && BRAND_IN.test(s) && !/\b(mention\w*|visib\w*|rank\w*|cite\w*|seo|geo|extension|plugin)\b/.test(s)) return "models";
@@ -1190,6 +1581,7 @@ function kindOf(text) {
 	if (best === "models" && /\b(?:mention\w*|visib\w*|cited?|recommended|show up)\b/.test(s)) return null;
 	return best;
 }
+const VACANT = /\b(?:is|are|if|whether|when|check)\b.{0,50}\b(?:still |even )?free\b(?! (?:api|tool|plan|tier|trial|version|to use|of charge))|\bfree (?:rooms?|slots?|seats?|tables?|spots?|beds?|times?|days?|to register|to buy|to take|on \w+day|tonight|tomorrow|today|this \w+|next \w+|now|at \d)\b/;
 const FREE = /(?<!\b(?:royalty|copyright|ad|risk|toll|hands|commission|tax)[- ])\b(?:free(?! (?:tier|plan|trial|if|where|when))|for nothing|no cost)\b/;
 const SOFT = /\b(?:free (?:tier|plan|trial|if|where|when)|(?:ideally|preferably|maybe) free)\b/;
 const NUM = "(\\d+(?:[.,]\\d+)?)";
@@ -1202,6 +1594,8 @@ function limitsOf(text) {
 	const cents = f(`(?:under|below|less than|max|up to|at most) ${NUM} ?(?:cents?|¢)`);
 	if (usd) l.usd = usd;
 	else if (cents) l.usd = cents / 100;
+	const each = l.usd && s.match(new RegExp(`${NUM} ?(?:dollars?|usd|bucks|usdc|cents?|¢)? ?(?:an?|per|each|every|\\/) ?(hours?|hr|h|days?|months?|mo|calls?|requests?|images?|pictures?|e-?mails?|minutes?|min|1m tokens|million(?: tokens)?|m tokens|numbers?|pages?|pieces?)\\b`))?.[2];
+	if (each) l.per = /^h/.test(each) ? "hour" : /^d/.test(each) ? "day" : /^mo/.test(each) ? "month" : /tokens|^mil/.test(each) ? "million" : "one";
 	const ONE = {
 		a: 1,
 		an: 1,
@@ -1234,12 +1628,12 @@ function limitsOf(text) {
 	} else if (min && !l.hours) l.hours = min / 60;
 	const sec = f(`${NUM}[ -]?(?:seconds?|secs?)\\b`);
 	if (sec) l.seconds = sec;
-	const gb = f(`${NUM} ?gb`);
+	const gb = f(`${NUM} ?(?:gb|gigabytes?|gigs?)\\b`);
 	const wire = /\b(?:prox(?:y|ies)|bandwidth|traffic|data plan|e-?sims?|mobile data|roaming)\b/.test(s);
 	if (gb && wire) l.traffic = gb;
 	else if (gb && gb < 2e3) l.vram = gb;
-	const tb = f(`${NUM} ?tb`);
-	if (tb && !gb) l.vram = tb * 1e3;
+	const tb = f(`${NUM} ?(?:tb|terabytes?)\\b`), pb = f(`${NUM} ?(?:pb|petabytes?)\\b`);
+	if ((tb || pb) && !gb) l.vram = tb ? tb * 1e3 : pb * 1e6;
 	const many = s.match(/\b(\d[\d,]*(?:\.\d+)? ?(?:k|thousand|m|million)?|two|three|four|five|six|seven|eight|nine|ten|dozen|a hundred|a thousand) (?:(?!seconds?|secs?|minutes?|mins?|hours?|days?|weeks?|months?|gb|tb|mb|dollars?|cents?|usd|tokens?|words?|cpus?|or|and|to|in|of|on|at|for|from|x|star)[.a-z-]+ ){0,2}?(emails?|receipts|invoices|rows|records|people|addresses|comments|reviews|guests|cards|users|patients|papers|contracts|products|leads|contacts|wallets|requests|forms|pdfs|scans|labels|items|reminders|customers|clients|accounts|names|flyers|envelopes|locations|places|tickets|listings|messages?|sms|texts|letters|postcards|faxes|calls|images|pictures|photos|logos|illustrations|videos|clips|songs|screenshots|pages|profiles|searches|queries|domains|numbers|inboxes|sessions|sandboxes|posts|articles|captchas|documents|files|companies|tweets|websites|sites|urls)\b/);
 	const big = (x) => {
 		const m = x.match(/^([\d.,]+) ?(k|thousand|m|million)?$/);
@@ -1264,6 +1658,11 @@ function limitsOf(text) {
 	const said = s.match(/\b(\d[\d,.]*k?)[- ](word|character|char|letter)s?\b/);
 	if (said) l.chars = Math.round(big(said[1]) * (said[2] === "word" ? 6 : 1));
 	else if (/\b(?:translat|speak|speech|voice|read|say|rewrit|proofread|summar|tts|narrat)/.test(s) && /\b(?:this|a|an|one|my|the|short) (?:\w+ )?(?:msg|message|sentence|paragraph|e-?mail(?! address)|text|note|caption|line)\b/.test(s) && !l.n) l.chars = 1e3;
+	const sheets = !l.chars && /\b(?:translat|proofread|rewrit|summar|tts|narrat|read (?:out|aloud))/.test(s) && s.match(/\b(\d[\d,]*)[- ]pages?\b/);
+	if (sheets) {
+		l.pages = +sheets[1].replace(/,/g, "");
+		l.chars = 1800 * (l.of === "pages" ? 1 : l.pages);
+	}
 	const cards = s.match(/\b(\d{1,2}) ?(?:[x×] ?(?=[a-z])|(?=(?:nvidia |rtx )?(?:gpus|graphics cards|[abht]\d{2,3}s?\b|l40s?\b)))/);
 	if (cards && +cards[1] > 0) l.count = +cards[1];
 	const gpu = s.match(/\b(h100|h200|gh200|a100|b200|b300|l40s?|l4|a40|t4|a4000|a5000|a6000|v100|mi300x?|(?:rtx )?(?:pro )?(?:6000|5090|5080|4090|4080|3090|3080|4070|5070))s?\b/);
@@ -1274,7 +1673,7 @@ function limitsOf(text) {
 	if (ctx) l.context = +ctx[1] * (ctx[2] === "m" ? 1e6 : 1e3);
 	const place = s.match(/\bin ((?:[a-z]+ ?){1,3}?)(?=$|,|\?| ?\b(?:today|tonight|tomorrow|now|next|this|every|each|daily|on|at|by|with|please|right|within|before|after|during|to|for|from|who|that|under|and)\b|\.)/);
 	const typed = place && String(text).toLowerCase().indexOf("in " + place[1].trim()), named = place && (AREA.has(place[1].trim()) || /\p{Lu}/u.test(String(text).slice(typed + 3, typed + 3 + place[1].trim().length)) || !/\p{Lu}/u.test(String(text).slice(1)));
-	if (place && named && !new RegExp(`^(?:${MONEYS}|toys|[a-z]+ answers)$`).test(place[1].trim()) && !TONGUE.test(place[1].trim()) && !/\b(the|a|an|my|any|some|case|total|general|need|love|person|one|two|three|minutes?|person|hours?|days?|python|javascript|rust|english|json|csv|pdf|markdown|chrome|chromium|bulk|real|4k|hd|usdc?|crypto|dollars|general|january|february|march|april|june|july|august|september|october|november|december|spring|summer|winter|fall)\b/.test(place[1])) l.place = place[1].trim();
+	if (place && named && !new RegExp(`^(?:${MONEYS}|toys|[a-z]+ answers)$`).test(place[1].trim()) && !TONGUE.test(place[1].trim()) && !APPS.some(([q]) => q.test(place[1])) && !/\b(the|a|an|my|any|some|case|total|general|need|love|person|one|two|three|minutes?|person|hours?|days?|python|javascript|rust|english|json|csv|pdf|markdown|chrome|chromium|bulk|real|4k|hd|usdc?|crypto|dollars|general|january|february|march|april|june|july|august|september|october|november|december|spring|summer|winter|fall)\b/.test(place[1])) l.place = place[1].trim();
 	for (const [, n, x, a, b] of s.matchAll(TOKENS)) if (a || b) l[/^in/.test(a || b) ? "tokens_in" : "tokens_out"] = +n.replace(/,/g, "") * ({
 		k: 1e3,
 		t: 1e3,
@@ -1291,7 +1690,7 @@ function limitsOf(text) {
 		}[m[2]?.[0]] ?? 1);
 	}
 	if (/\b(no (account|sign[- ]?ups?|registration|key|api key|card|human)|without (an? |any )?(account|key|api key|sign[- ]?up|signing up|registering|registration|human)|by itself|on its own|alone|keyless)\b/.test(s)) l.alone = true;
-	if (FREE.test(s) && !SOFT.test(s)) l.free = true;
+	if (FREE.test(s) && !SOFT.test(s) && !VACANT.test(s)) l.free = true;
 	if (/\b(cheap|cheapest|lowest|budget)\b/.test(s)) l.cheap = true;
 	if (/\b(open[- ]?(source|weights?))\b/.test(s)) l.open = true;
 	if (/\bmodels?\b|\bllms?\b/.test(s)) {
@@ -1302,14 +1701,14 @@ function limitsOf(text) {
 	return l;
 }
 const OPENS = /^(?:(?:please|then|also|just) )*(?:(?:an?|some|my|our|one) |(?:find|get|make|build|write|design|create|draw|search|look up|track|check|verify|buy|order|book|rent|hire|send|mail|ship|print|translate|convert|compress|plan|compare|monitor|watch|download|upload|record|edit|generate|pull|scrape|grab|fetch|extract|run|test|deploy|host|store|set up|turn|clean|remove|summari[sz]e|explain|teach|recommend|suggest|calculate|estimate|analy[sz]e|rank|map|plot|give me|tell me|show me|how|what|where|who|which|is|are|does)\b)/i;
-const BACK = /^(?:(?:then|also|just|can|to|please) )*(?:(?:get|read|see|check|show|list|open|receive|return|include|have|has|give me|tell me|send me) (?:me )?(?:(?:their|its|his|her)\b|(?<=(?:give|show|send) me )the\b|(?<=\b(?:have|has) )an? \w+|the (?:confirmation|reply|replies|answers?|results?|codes?|mails?|e-?mails?|messages?|links?|numbers?)\b)|\w+ (?:me )?(?:it|them|those|these|the ones?|the rest|what|to me|me in|us in|for by|by the)\b|(?:post|send|ship|mail|deliver) (?:them|it) to\b)/i;
+const BACK = /^(?:(?:then|also|just|can|to|please) )*(?:(?:get|read(?! (?:it|them|this|that) (?:out|aloud|to))|see|check|show|list|open|receive|return|include|have|has|give me|tell me|send me) (?:me )?(?:(?:their|its|his|her)\b|(?<=(?:give|show|send) me )the\b|(?<=\b(?:have|has) )an? \w+|the (?:confirmation|reply|replies|answers?|results?|codes?|mails?|e-?mails?|messages?|links?|numbers?)\b)|\w+ (?:me )?(?:it|them|those|these|the ones?|the rest|what|to me|me in|us in|for by|by the)\b|(?:post|send|ship|mail|deliver) (?:them|it) to\b)/i;
 const SPEC = /^(?:at least |about |around |up to )?\d[\d.,]* ?(?:gb|tb|mb|mbps|cores?|v?cpus?|nodes?|small nodes|threads?|ghz|watts?|days?|hours?|hrs?|min\w*|sec\w*|weeks?|months?|nights?|rooms?|beds?|seats?|copies|fps|px|bucks|dollars|usd|euros?)\b/i;
 const SO = /\b(?:so|that|which|who|bot|agent) (?:my |the |our )?(?:\w+ )?(?:can|could|will)\b|\bso (?:that )?(?:i|we|it|they|people)\b/i;
 const ALSO = (p) => p.split(/\s+/).length > 2 && (OPENS.test(p) || /^(?!\w+ing )[a-z]{4,} (?:me|my|our|an?|some) \w/i.test(p)) && !/^(with|without|in|on|near|under|over|for|at|no|not|that|which|who|it|its|they|the|this|these|to|from|of|by|as|if|so|but|because|when|where|less|more|max|min|up|cheap|cheapest|fast|good|best|only|all|each|every|i|we|my|please|also|must|should|can|has|have|is|are|maybe|preferably|ideally|around|about|before|after|within|until|between|ready|able|using|including)\b/i.test(p);
 const LONE = /^(print|scan|write|record|draw|design|find|check|read|edit|convert|download|pack|draft|pick|compile|build|test|run|install|resize|crop|trim|cut|buy|order|book|cook|wash|clean|copy|sort|sign|search|research|parse|extract|pay|format|render|crawl|validate|verify|analy[sz]e|summari[sz]e|clip|merge|wrap|assemble)$/i;
 const RESULT = /^(?:then )?(?:get|give|return|send|show|tell|save|export|output|email|mail|have|let) (?:me |us |back |it |them |the |a |an |its |my |in |as |to |with )*(?:link|url|results?|answers?|json|csv|text|report|back|copy|it|them|file|table|list)?(?: (?:to|as|in|back)(?: \w+){0,2})?$/i;
 const ERRAND = /^(?:then )?(?:book|ask|tell|order|make|say|confirm|cancel|schedule|reserve|bring|take|buy|ship|send|pick|drop|deliver|check|report|hand|give|leave|get|put|set|film|record|sign|wait|return|install|clean|help)\b/i;
-const TAG = /^one at a time|(?:keep|leav|includ|exclud|us|sav)ing (?:the|all|any|its|my|only|no)\b|(?:i'll|i will|we'll|we will) (?:be |have |need to |probably |mostly |only )*(?:send|us|do|mak|need|run|process|call)ing\b|an? [\w ]{2,20} is (?:fine|ok|okay|enough|good)$/i;
+const TAG = /^one at a time|^(?:then )?(?:book|buy|order|reserve|pick|choose|take|get) (?:the |me the )?(?:cheapest|best|first|top|nearest|fastest)(?: one)?$|(?:keep|leav|includ|exclud|us|sav)ing (?:the|all|any|its|my|only|no)\b|(?:i'll|i will|we'll|we will) (?:be |have |need to |probably |mostly |only )*(?:send|us|do|mak|need|run|process|call)ing\b|an? [\w ]{2,20} is (?:fine|ok|okay|enough|good)$/i;
 const STILL = /^(?:(?:but|or|then) )?(?:its |he's|he is|she's|they're|i'?m |i am |we're |there |addresses |billed |paid |somewhere |someplace |what(?:'s| is)|which is|how (?:much|many|long)|is(?:n't| not)|are(?:n't| not)|do(?:n't| not)|not |no |like |such as|whether |something (?:my|that|i|we)\b|got (?:like|about|around) \d|(?:she|he|we|i) (?!need|want|also|have to|must|\w+ (?:to )?(?:buy|find|get|send))\w+ (?!a |an )|(?:need|want|get|have|make|drive|take|store|put|save|return|email|give) (?:it|them)\b|(?:text|tell|notify|ping|email|message|alert) me\b|wat |ideally|preferably|cheap|under |low |high |free (?:tier|plan|trial|if|where|when)\b|(?:from )?\w+ to (?:us |american |the )?\w+$|\w+(?: \w+)? (?:is|are) (?:fine|ok|okay|enough|good)$|[\d.,]+ ?(?:k|m|thousand|million|billion)? ?(?:input |output )?(?:tokens? )?(?:in|out|input|output)\b|it |they |that |ready |all )|^(?:pay|ship|send|deliver|bring|mail|show|give)(?: for)? (?:it|them|that|one)\b/i;
 const HANGS = /(?:^|\b(?:to|for|can|and|then|something|someone|agent|claude|it|me) )(?:reading|writing|querying|searching|creating|updating|sending|editing|read|write|create|update|edit|search|send|receive|find|check|get|see|add|manage|delete|book|buy|order|track|monitor|download|upload|scrape)$/i;
 const MORE_APPS = /^(?:instagram|tiktok|linkedin|facebook|x|twitter|threads|youtube|reddit|telegram|discord|slack|whatsapp|android|ios|iphone)(?: (?:for|every|in|on|at|daily|each|this|next|too|as well|please)\b.*)?$/i;
@@ -1325,7 +1724,7 @@ function split(text) {
 const PAIR = /^(?!(?:an?|the|then|also|i|we|my|one|some|two|\d+)\b)\S+(?: \S+){0,3} (?:of|for|from|between|in|on|by|at)\b/i;
 const CAPS = /^[A-Z][A-Z0-9]+$/;
 function cut$2(text) {
-	const raw = text.split(/\s*(,(?!\d{3})|;|\s\+\s|\s&\s|\band then\b|\bplus\b|\bas well as\b|\band\b|\n|[?!]\s|\.\s+(?=(?:also|and|then|i|we|a|an|find|get|need|next)\b))\s*/i), parts = [], lone = (p) => !kindOf(p) && !wanted(plain$1(p)).length;
+	const raw = text.split(/\s*(,(?!\d{3})|;|\s\+\s|\s&\s|\band then\b|(?<=\w )then\b(?= \w)|\bplus\b|\bas well as\b|\band\b|\n|[?!]\s|\.\s+(?=(?:also|and|then|i|we|a|an|find|get|need|next)\b))\s*/i), parts = [], lone = (p) => !kindOf(p) && !wanted(plain$1(p)).length;
 	for (let i = 0; i < raw.length; i += 2) {
 		const p = raw[i].trim().replace(/^also\s+/i, ""), l = parts.at(-1), by = raw[i - 1] ?? "";
 		if (!words$1(p).length) continue;
@@ -1333,6 +1732,7 @@ function cut$2(text) {
 		else if (l && by[0] === "?" && /^(?:i |we )?(?:need|want|looking for)\b/i.test(p) && lone(p)) parts[parts.length - 1] += ", " + p;
 		else parts.push(p);
 	}
+	for (let i = 1; i < parts.length; i++) parts[i] = parts[i].replace(/^(?:then )?(?:put|build|make|host|set up) (an? |my |the )(?:\w+ )?(website|site|page|web ?page|landing page) (?:on|for|at) (?:it|that|there)$/i, "host $1$2").replace(/^(?:then )?(text|sms|message|e-?mail) (?:me|(?:it|them|this|that|the \w+) (?:over )?to me)\b(?=$| (?:when|if|once|as soon|every|each|daily)\b)/i, (x, w) => /mail/i.test(w) ? "send me an email" : "send me a text message");
 	if (parts.length < 2) return parts.length ? parts : [text];
 	for (let i = 0; i < parts.length - 1; i++) {
 		const a = parts[i], b = parts[i + 1], both = a + " and " + b, first = (x) => asks(plain$1(x))[0];
@@ -1361,7 +1761,7 @@ function cut$2(text) {
 		return [WANT.findIndex((w) => !w.of && w.q.test(s)), ...APPS.map(([q], i) => q.test(s) ? "app" + i : "")].filter((x) => x !== "" && x !== -1).join();
 	}, has = [];
 	for (const p of parts) {
-		const k = kindOf(p), j = job(p), last = has.at(-1), more = last && (MORE_APPS.test(p) || TAG.test(p) || !j && !k && /^(?:how|where|when|what|why|who)\b.{0,24}\b(?:them|him|her|it|they|he|she)\b[\s\w]{0,14}\??$/i.test(p) || SPEC.test(p) && (!j || /^\d+ ?(?:min|sec|hour|day)/i.test(p)) || !k && !j && !words$1(p).some((w) => !STOP.has(w) && !WEAK.has(w) && !/^\d/.test(w)) || BACK.test(p) && (!j || /^(?:get|read|see|check|show|list|have|give me|tell me|send me) /i.test(p) && !/\bif\b/.test(p)) || SO.test(out.at(-1)) && !/^(?:an?|the|my|some) /i.test(p) && !k || HANGS.test(out.at(-1)) && !/^(sms|e-?mail)s?$/i.test(p) || !k && (RESULT.test(p) || !j && !/^(an?|the|my|one|some|\d+) /i.test(p) && words$1(p).some((w) => w.length > 3 && !STOP.has(w) && words$1(out.at(-1)).some((x) => stem(x) === stem(w))) || (!j || /^something /i.test(p)) && STILL.test(norm(p)) || (!j || /^(?:book|make|reserve|schedule|set up) (?:an?|the|my) (?:appointment|table|visit|slot)/i.test(p)) && ERRAND.test(p) && (last.k === "people" || /\bcall\b/i.test(out.at(-1)))));
+		const k = kindOf(p), j = job(p), last = has.at(-1), more = last && (MORE_APPS.test(p) || TAG.test(p) || !j && !k && /^(?:how|where|when|what|why|who)\b.{0,24}\b(?:them|him|her|it|they|he|she)\b[\s\w]{0,14}\??$/i.test(p) || SPEC.test(p) && (!j || /^\d+ ?(?:min|sec|hour|day)/i.test(p)) || !k && !j && !words$1(p).some((w) => !STOP.has(w) && !WEAK.has(w) && !/^\d/.test(w)) || BACK.test(p) && (!j || /^(?:get|read(?! (?:it|them|this|that) (?:out|aloud|to))|see|check|show|list|have|give me|tell me|send me) /i.test(p) && !/\b(?:if|whether|when)\b/.test(p)) || SO.test(out.at(-1)) && !/^(?:an?|the|my|some) /i.test(p) && !k || HANGS.test(out.at(-1)) && !/^(sms|e-?mail)s?$/i.test(p) || !k && (RESULT.test(p) || !j && !/^(an?|the|my|one|some|\d+) /i.test(p) && words$1(p).some((w) => w.length > 3 && !STOP.has(w) && words$1(out.at(-1)).some((x) => stem(x) === stem(w))) || (!j || /^something /i.test(p)) && STILL.test(norm(p)) || (!j || /^(?:book|make|reserve|schedule|set up) (?:an?|the|my) (?:appointment|table|visit|slot)/i.test(p)) && ERRAND.test(p) && (last.k === "people" || /\bcall\b/i.test(out.at(-1)))));
 		if (!last || !more && (j && j === last.j ? false : k ? k !== last.k || j && last.j && j !== last.j : j && j !== last.j || !j && ALSO(p) && !(/ (of|about|with|showing|between) /i.test(out.at(-1)) && /^(an?|some|one|two|three|\d+) /i.test(p)))) {
 			out.push(p);
 			has.push({
@@ -1371,7 +1771,7 @@ function cut$2(text) {
 		} else if (last.k || !(!j || /^something /i.test(p)) || !STILL.test(norm(p)) || Object.keys(limitsOf(p)).length) out[out.length - 1] += ", " + p;
 	}
 	for (let i = out.length - 2; i >= 0; i--) {
-		if (OPENS.test(out[i]) && !/^(?:an?|some|my) /i.test(out[i]) || OPENS.test(out[i + 1]) || limitsOf(out[i]).place) continue;
+		if (OPENS.test(out[i]) && !/^(?:an?|some|my) /i.test(out[i]) || OPENS.test(out[i + 1]) || limitsOf(out[i]).place || /^(?:browsers|sandboxes|models|gpus|domains|money)$/.test(kindOf(out[i]) ?? "")) continue;
 		const at = limitsOf(out[i + 1]).place, on = norm(out[i + 1]).match(/\b(?:for|on|of|from) (?:an? |the )?(solana|ethereum|base|polygon|arbitrum|bitcoin)\b/)?.[1];
 		if (at) out[i] += " in " + at.replace(/\b\p{L}/gu, (x) => x.toUpperCase());
 		else if (on && !norm(out[i]).includes(on)) out[i] += " on " + on;
@@ -1466,6 +1866,20 @@ const one = (x) => {
 	const w = x.toLowerCase().replace(/^e-/, "e").replace(/(?<=ss|x)es$|(?<=[^s])s$/, "").replace(/(?<=compan)ie$/, "y");
 	return SAME[w] ?? w;
 };
+const QUESTION = /^(?:who|what|when|which|why|how|is|are|was|were|do|does|did|can|has|have)\b(?!.*\b(?:my|this|these|that|here|near me|nearest|me|we|us|our)\b)/;
+const LOOK_UP = "answer questions with web citations";
+const LANDS_OF = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const countryOf = (code) => code === "eu" ? "the European Union" : code === "us" ? "the United States" : code === "gb" ? "the United Kingdom" : LANDS_OF?.of(code.slice(0, 2).toUpperCase()) ?? "that place";
+/** It serves one country or one provider only, and nobody asked for that one. */
+const narrow = (o, asked) => !asked && !BY_LIMIT.has(o.kind) && (/\b(?:supports?|covers?|works? with|available (?:in|for)|carrier:?) [\w ,&]{2,40} only\b|^official (?:\S+ ){1,3}(?:restaurant|hotel|clinic|salon|shop|cafe|bar|gym)\b/i.test(o.what ?? "") || homes.get(o)?.size > 0 && [...homes.get(o)].every((x) => x.slice(0, 2) !== "us"));
+/** What the limit is held against: the sum, or with "$3 an hour" the price of one. */
+const against = (o, l) => {
+	const p = o.price.usd, u = o.price.unit;
+	if (!l.per || p == null) return cost(o, l).c;
+	if (l.per === "hour" || l.per === "day") return u === "hour" ? p * (l.per === "day" ? 24 : 1) : cost(o, l).c;
+	if (l.per === "month") return u === "hour" ? p * 720 : p;
+	return p;
+};
 const BATCH = /(?:\bup to|\bmax(?:imum)?(?: of)?|\b\d+ ?(?:to|-|–)|\bbatch(?:es)? of(?: up to)?) ?(\d[\d,]*) (?:[a-z-]+ ){0,2}?(e-?mails?|addresses|urls|pages|posts|tweets|comments|reviews|rows|records|domains|wallets|texts|images|symbols|tokens|profiles|people|contacts|leads|keywords|items|recipients|companies|products|points|results)\b/gi;
 const batch = (o, of) => {
 	if (!of) return 1;
@@ -1524,7 +1938,7 @@ function cost(o, l = {}) {
 	const chars = l.chars ? l.chars * (l.n > 1 ? l.n : 1) : 0, toks = l.tokens ?? (l.tokens_in ?? 0) + (l.tokens_out ?? 0), many = (x) => x.toLocaleString("en-US"), text = o.name + ". " + o.what;
 	if (u === "1M characters") return chars ? {
 		c: p * chars / 1e6,
-		say: `for about ${many(chars)} characters, ${each} per million`
+		say: `for about ${many(chars)} characters${l.pages ? `, counting 1,800 a page` : ""}, ${each} per million`
 	} : {
 		c: p,
 		say: "per 1M characters",
@@ -1648,7 +2062,73 @@ const SLUG = /\b(?:claude|gpt|chatgpt|gemini|gemma|llama|qwen|deepseek|mistral|m
 const longest = (o) => Math.max(...[...(o.name + ". " + o.what).matchAll(/(?:\bup to|\babout|\bmax(?:imum)?(?: of)?|\d ?[-–]) ?(\d+)[ -]?min(?:ute)?s?\b/gi)].map((m) => +m[1] || 1e400).concat(0)) || 1e400;
 const WEAK = new Set("pull flag tell show know put keep set take bring come try say said ask asks big small whole full own actual actually grab leave left long short old young nice great real like look looks lot lots bit kind sort way ways once twice maybe today updated update list lists see seen etc handles handle thing things done start started stop pretty super asap exactly basically whatever everything everyone someone somebody people person guy guys folks mention mentioning mentions".split(" "));
 const CITY_WORD = new Set([...AREA.keys()].flatMap((x) => x.split(" ")).filter((x) => x.length > 3 && !/^(?:united|states|north|south|west|state|city|cape|york|law|county|king|lake|salt|rock|town|ocean|costa|puerto|saint|medicare|nationwide|nice|valencia|mobile|buffalo|columbus|english)$/.test(x) && !TONGUE.test(x)));
-function find(offers, text, { kind, limits, limit = 8 } = {}) {
+const WAYS = [
+	[/(?<!reverse )\bgeocod\w*|\baddress(?:es)? (?:in)?to (?:coordinates|lat)|\bcoordinates (?:of|for) (?:an? |my |these )?(?:\w+ )?address/i, /\breverse geocod\w*|\bcoordinates (?:in)?to (?:an? )?(?:street )?address|\baddress(?:es)? (?:for|from|at|of) (?:\w+ )?(?:coordinates|lat)/i],
+	[/\bupload\w*|\bpin\b|\bstore\b|\bhost\b/i, /\bdownload\w*/i],
+	[/\bsend\w*/i, /\b(?:receiv\w*|read|inbox|incoming)\b/i],
+	[/\bsell\w*/i, /\b(?:buy\w*|purchas\w*|order)\b/i],
+	[/\b(?:text|script|words) (?:in)?to (?:speech|voice|audio)|\btts\b|\bvoice ?over|\bread \w* ?(?:aloud|out loud)/i, /\b(?:speech|voice|audio) (?:in)?to text|\btranscri\w*|\bstt\b/i],
+	[/\bencrypt\w*|\bencod\w*/i, /\bdecrypt\w*|\bdecod\w*/i],
+	[/\bimage[- ](?:in)?to[- ](?:text|prompt)|\bdescrib\w*|\bcaption\w*|\bocr\b/i, /\btext[- ]to[- ]image|\bgenerat\w* (?:an? )?(?:image|picture)/i],
+	[/\bborrow\w*/i, /\blend\w*/i],
+	[/\bhir(?:e|ing)\b/i, /\b(?:job search|find (?:a )?jobs?|job listings)\b/i],
+	[/\bcreat\w*|\bgenerat\w*|\bmak(?:e|ing)\b|\bbuild\w*/i, /\b(?:check|detect|verif|validat|inspect|decod|read)\w*/i]
+];
+const turns = (said) => {
+	const on = WAYS.flatMap(([a, b]) => {
+		const x = a.test(said);
+		return x === b.test(said) ? [] : [x ? [a, b] : [b, a]];
+	});
+	return on.length ? (name) => {
+		let r = 0;
+		for (const [a, b] of on) {
+			const x = a.test(name);
+			if (x !== b.test(name)) r += x ? 1 : -1;
+		}
+		return Math.sign(r);
+	} : null;
+};
+const MAKER = {
+	claude: /anthropic/i,
+	opus: /anthropic/i,
+	sonnet: /anthropic/i,
+	haiku: /anthropic/i,
+	gpt: /openai/i,
+	codex: /openai/i,
+	gemini: /google|vertex/i,
+	gemma: /google|vertex/i,
+	qwen: /alibaba|qwen/i,
+	deepseek: /deepseek/i,
+	mistral: /mistral/i,
+	kimi: /moonshot/i,
+	grok: /\bx\.?ai\b/i,
+	glm: /zhipu|z\.ai/i,
+	minimax: /minimax/i,
+	llama: /\bmeta\b/i
+};
+const share = (o) => o.price.maker_usd > 0 && o.price.usd != null ? o.price.usd / o.price.maker_usd : null;
+const under = (o) => {
+	const x = share(o);
+	return x != null && x < .5 ? `a reseller, ${Math.min(99, Math.round((1 - x) * 100))}% under the maker's own price` : null;
+};
+const MIX = {
+	leap: 2,
+	gap: .2,
+	free: 6,
+	fit: .4,
+	way: .2,
+	join: .5,
+	alone: .53
+};
+function weigh(rows, led, apps, verb, sure, few) {
+	const fits = rows.filter((r) => r.fits), top = Math.max(8, ...fits.map((r) => r.s)), lead = fits.reduce((a, b) => !a || b.s > a.s || b.s === a.s && b.m > a.m ? b : a, null)?.m ?? 0, bar = led ? 1e400 : fits.length ? MIX.join : MIX.alone;
+	for (const r of rows) {
+		r.good = r.fits || r.m >= bar + (!r.cover ? .18 : few && r.cover <= .5 ? .12 : r.cover < .35 ? .07 : 0) && (!verb || r.m >= .72 || verb(r.i)) && !r.wrong && !r.step && !apps;
+		if (r.good) r.v = Math.max(-.5, Math.min(1, r.s / top)) + (r.fits ? MIX.fit : 0) + (led ? r.fits ? MIX.leap * Math.max(0, r.m - lead - MIX.gap) : 0 : MIX.free * sure * r.m) + MIX.way * r.flip;
+	}
+}
+function find(offers, whole, { kind, limits, limit = 8, rows: debug } = {}) {
+	const pay = paysWith(String(whole)), text = pay?.rest ?? whole;
 	const l = {
 		...limitsOf(text),
 		...limits
@@ -1664,12 +2144,12 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		return {
 			w,
 			all,
-			side: PLACE.test(w) || CITY_WORD.has(w) || WEAK.has(w) || k === "people" && /^humans?$/.test(w) || heart.size > 0 && !heart.has(w) || CHAIN.test(w) || k === "models" && ANY_MODEL.test(w) || l.place?.split(" ").includes(w) || known === 1e400,
+			side: PLACE.test(w) || CITY_WORD.has(w) || WEAK.has(w) || k === "people" && /^humans?$/.test(w) || heart.size > 0 && !heart.has(w) || CHAIN$1.test(w) || k === "models" && ANY_MODEL.test(w) || l.place?.split(" ").includes(w) || known === 1e400,
 			idf: Math.log(1 + n / (known === 1e400 ? n : known))
 		};
 	});
 	if (terms.length && terms.every((t) => t.side)) {
-		for (const t of terms) if (CHAIN.test(t.w)) t.side = false;
+		for (const t of terms) if (CHAIN$1.test(t.w)) t.side = false;
 	}
 	const today = Math.floor(Date.now() / 864e5);
 	const [job, ...also] = BY_LIMIT.has(k) ? [] : k === "people" ? WANT.filter((w) => w.of && w.q.test(said)) : asks(said);
@@ -1684,7 +2164,8 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	if (job?.q === SPORTS) {
 		for (const g of LEAGUES) if (g.test(said)) must.push([g, g]);
 	}
-	const board = job?.q === SPORTS ? BOARD.filter((g) => g.test(said)) : [];
+	for (const [q, y] of CLUBS) if (job?.q === SPORTS && !LEAGUES.some((g) => g.test(said)) && q.test(said)) must.push([q, y]);
+	const board = job?.q === SPORTS ? /^who won\b|^did\b/.test(said) ? [BOARD[0]] : BOARD.filter((g) => g.test(said)) : [];
 	const aspects = (job?.kinds ?? []).filter((g) => g.test(said)), long = /\b(?:zoom|calls?|meetings?|podcasts?|interviews?|lectures?|webinars?|episodes?)\b/.test(asked) && !l.minutes && !l.seconds && /transcri|text/.test(asked);
 	const act = apps.length ? ACTS.find(([q]) => q.test(said))?.[1] : null;
 	const strange = terms.filter((t) => t.all.every((x) => !df.has(x)) && !PLACE.test(t.w) && !l.place?.split(" ").includes(t.w)).length, loose = !k && !job && !apps.length, rarest = loose && main.length ? main.reduce((a, b) => b.idf > a.idf ? b : a) : null;
@@ -1698,9 +2179,12 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	const front = said.split(/ (?:of|for|from|in|on|about|by|with|to|near|at) /), first = front.length > 1 ? stem(words$1(front[0]).filter((w) => !STOP.has(w)).at(-1) ?? "") : "";
 	const lead1 = new Set(words$1(front[0]).filter((w) => !STOP.has(w))), odd = front.length > 1 && strange > 0 && terms.filter((t) => lead1.has(t.w) && t.all.every((x) => !df.has(x)) && !PLACE.test(t.w)).length * 2 >= Math.max(1, lead1.size);
 	const wish = BY_LIMIT.has(k) ? null : said.match(/\b(?:that|which|who|it) (?:can|does|do|has|have|supports?|accepts?|gets?|receives?|takes?|works?|also|will|includes?|handles?)\b(.*)|\bwith (.*)/), able = wish ? terms.filter((g) => words$1(wish[1] ?? wish[2]).includes(g.w) && !PLACE.test(g.w)) : [];
-	const at = areas(fix(text).replace(/\b(?:to|from|into|in) (?:english|german|french|spanish|italian|chinese|japanese|korean)\b/g, " "), false);
+	const at = areas(fix(text).replace(SPOKEN, " "), false);
 	if (/\b(?:near|around|nearest .*to|zip(?: code)?) \d{5}\b/.test(asked)) at.add("us");
-	const lost = at.size ? null : text.match(/\b(?:in|near|around|for|at) (\p{Lu}\p{L}{3,})(?! (?:MCP|API|app|shop|store|account|site|page|users?|developers?|code)\b)(?=[ ,.?!]|$)/u)?.[1].toLowerCase() ?? null;
+	const dial = asked.match(/\b(\p{L}+) (?:\p{L}+ )?(?:phone |mobile |cell |landline )?(?:numbers?|mobiles?|cell ?phones?|landlines?|sims?)\b/u);
+	if (dial) for (const a of areas(dial[0], true)) at.add(a);
+	const abroad = [];
+	const lost = at.size ? null : text.match(/\b(?:in|near|around|for|at) (\p{Lu}\p{L}{3,})(?! (?:MCP|API|app|shop|store|account|site|page|users?|developers?|code)\b)(?=[ ,.?!]|$)/u)?.[1].toLowerCase().replace(TONGUE, "") || null;
 	const nets = [...new Set((asked.match(/(?<!\b(?:knowledge|data|code|customer|user|fan|home|military) )\b(sol|solana|eth|ethereum|base|polygon|arbitrum|optimism|bnb|bsc|tron|sui|avalanche|bitcoin)\b/g) ?? []).map((x) => ({
 		sol: "solana",
 		eth: "ethereum",
@@ -1708,28 +2192,81 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 	})[x] ?? x))];
 	const slugs = k === "models" ? [...asked.matchAll(SLUG)].map(([x]) => x.split("-").filter((p) => !/^(class|like|level|style|powered|based|compatible|latest|instruct|chat|preview|it|\d{4,8})$/.test(p))).filter((x) => x.length > 1) : [], exactly = (o) => {
 		const x = o.name.toLowerCase().replace(/[^a-z0-9.]/g, "");
-		return slugs.some((s) => s.every((p) => x.includes(p)));
+		return slugs.some((s) => {
+			const v = s.filter((p) => /^[\d.]+$/.test(p));
+			return s.every((p) => /^[\d.]+$/.test(p) || x.includes(p)) && (!v.length || new RegExp(`(?<![\\d.])${v.join("[. -]").replace(/\d\.\d/g, (y) => y.replace(".", "\\."))}(?!\\d|\\.\\d)`).test(o.name));
+		});
 	};
 	const js = /\b(javascript|js|dynamic|single[- ]page|spa)\b/.test(asked) && job?.k !== "sandboxes", soft = SOFT.test(asked);
 	const appOnly = apps.length > 0 && !job && !act && main.some((g) => !apps.some(([q]) => q.test(g.w)));
+	const heard = BY_LIMIT.has(k) ? null : sense(core(said)), turned = heard ? turns(said) : null;
+	const todo = BY_LIMIT.has(k) ? [] : actions(said), host = k === "domains" && !lookup && NAMED(asked) ? asked.match(HOST)[0].replace(/^https?:\/\/|\/.*$/g, "") : null;
+	const near1 = lost && new RegExp(`\\b(?:in|near|around|at) ${lost}\\b`).test(asked) ? lost : null, home1 = k === "phone" && at.size && [...at].every((x) => x.slice(0, 2) === "us");
+	const there = LOCAL.test(asked) && !home1 && (l.place || near1 || at.size) ? (l.place ?? near1)?.replace(/(?<!\p{L})\p{L}/gu, (x) => x.toUpperCase()).replace(/^(?=Netherlands|Philippines|Uk$|Us$|Usa$|United|Uae$|Bahamas|Maldives)/, "the ").replace(/ (Uk|Us|Usa|Uae)$/, (x) => x.toUpperCase()) ?? countryOf([...at][0]).replace(/^(?=Netherlands|Philippines|Bahamas|Maldives)/, "the ") : null, spot = (l.place ?? near1 ?? "").toLowerCase(), town = there && spot && (CITY.has(spot) || !AREA.has(spot));
+	const sites = apps.length || BY_LIMIT.has(k) || job?.k === "phone" ? [] : APPS.filter(([q]) => q.test(said));
+	const mine = MINE.test(said) && !/\bworth\b/.test(said) ? words$1(said.match(/\b(?:my|our|an?|some|the) ((?:(?!(?:for|to|on|and|when|while|with|i|we|that|worth)\b)\S+ ?)+)/)?.[1] ?? "").filter((w) => !STOP.has(w) && !WEAK.has(w) && !/^(?:old|used|spare|own|idle|second-?hand|name|extra|unused|empty)$/.test(w)).flatMap((w) => [w, ...Object.hasOwn(SYN, w) ? SYN[w].split(" ") : []].map(stem)) : [];
+	const open = (o, i) => {
+		if (mine.length && !mine.some((w) => docs[i].has(w)) && !/\b(?:anything|your stuff|used items|second-?hand items|classifieds?)\b/i.test(o.what ?? "")) return null;
+		const t = `${o.name}. ${o.what ?? ""} ${o.spec?.tools?.join(" ").replace(/[_-]/g, " ") ?? ""}`, d = todo.length ? does(todo, o.name, t, o.what ?? "") : [];
+		if (!d) return null;
+		if (sites.length && !sites.some(([, a]) => a.test(t.replace(/google places/gi, "google maps") + " " + o.by))) {
+			if (APPS.some(([, a]) => a.test(o.name))) return null;
+			d.push("works with " + sites[0][0].source.slice(2, -2).replace(/\b\p{L}/gu, (x) => x.toUpperCase()));
+		}
+		if (town && !ANYWHERE.test(t)) {
+			const low = `${o.name}. ${(o.what ?? "").slice(0, 200)}`.toLowerCase();
+			if (!low.includes(spot) && CITIES.test(low)) {
+				if (at.size && ![...home$1(o, own[i])].some((x) => [...at].some((y) => sameArea(x, y)))) return null;
+				d.push("covers " + there);
+			}
+		}
+		if (there && !(o.kind === "people" && o.spec?.remote) && !(spot && `${t} ${o.spec?.city ?? ""}`.toLowerCase().includes(spot)) && ![...home$1(o, own[i])].some((x) => [...at].some((y) => sameArea(x, y))) && !ANYWHERE.test(t)) d.push("covers " + there);
+		if (pay && !pay.takes(o)) d.push("takes " + pay.name);
+		return [...new Set(d)];
+	};
 	const nothingKnown = terms.length > 0 && !main.length && !must.length && !kind && !k && !job;
 	const brands = k === "models" ? [...asked.matchAll(BRAND)].map(([, b, v]) => ({
 		b: b === "chatgpt" ? "gpt" : b,
 		v: /\b(class|like|level|style|or better)\b/.test(asked) ? null : v
-	})) : [], ver = (v) => new RegExp(`(?<![\\d.])${v.replace(".", "\\.")}(?:\\.\\d+)?(?![\\d.])`);
+	})) : [], ver = (v) => new RegExp(`(?<![\\d.])${v.replace(".", "\\.")}(?:\\.\\d+)?(?![\\d.])`), ver1 = (v) => new RegExp(`(?<![\\d.])${v.replace(".", "\\.")}(?![\\d.])`);
 	if (brands.some((x) => /opus|sonnet|haiku/.test(x.b))) brands.splice(0, 9, ...brands.filter((x) => x.b !== "claude"));
+	{
+		const v = asked.match(/\bclaude (\d(?:\.\d+)?)\b/)?.[1];
+		if (v) {
+			for (const x of brands) if (/opus|sonnet|haiku/.test(x.b)) x.v ??= v;
+		}
+	}
+	const has = (b, t) => list.some((o) => {
+		const x = o.name.toLowerCase();
+		return x.includes(b) && t(x);
+	}), missing = [], title = ({ b, v }) => `${{
+		gpt: "GPT",
+		glm: "GLM",
+		minimax: "MiniMax",
+		deepseek: "DeepSeek"
+	}[b] ?? b[0].toUpperCase() + b.slice(1)}${v ? (b === "gpt" ? "-" : " ") + v : ""}`;
+	if (slugs.length && brands.length && !list.some(exactly) && slugs.every((x) => x.slice(1).every((p) => /^(?:[\d.]+[a-z]?|opus|sonnet|haiku|mini|nano|pro|max|flash|lite|turbo|codex)$/.test(p)))) {
+		missing.push(...slugs.map((x) => x[0] === "gpt" ? "GPT-" + x.slice(1).join(" ") : x.map((p) => p[0].toUpperCase() + p.slice(1)).join(" ")));
+		slugs.length = 0;
+		for (const x of brands) if (x.v && !has(x.b, (t) => ver(x.v).test(t))) x.v = null;
+	} else if (!slugs.length) {
+		for (const x of brands) if (x.v && !has(x.b, (t) => ver1(x.v).test(t))) {
+			missing.push(title(x));
+			if (!has(x.b, (t) => ver(x.v).test(t))) x.v = null;
+		}
+	}
 	if (brands.length > 1) delete l.open;
 	const made = (o) => {
 		const x = o.name.toLowerCase();
 		return brands.some(({ b, v }) => x.includes(b) && (!v || ver(v).test(x)));
 	};
-	for (let i = 0; i < n && !nothingKnown; i++) {
+	for (let i = 0; i < n && (heard || !nothingKnown); i++) {
 		const o = list[i];
 		if (o.up?.ok === false) continue;
 		if (!k && (o.kind === "domains" || o.kind === "gpus")) continue;
 		if (ix.bad.has(i) || (slugs.length ? !exactly(o) : brands.length && !made(o))) continue;
 		if (l.minutes && longest(o) < l.minutes) continue;
-		let c = l.usd != null ? cost(o, l).c : void 0;
+		let c = l.usd != null ? against(o, l) : void 0;
 		const t = o.name + ". " + own[i];
 		if (o.kind === "domains" && (lookup ? o.spec?.tld : !o.spec?.tld && !/\b(register|buy|purchase)\b/i.test(o.name))) continue;
 		if (o.kind === "storage" && l.vram && o.spec?.ram && (/\b(ram|memory|server|vps)\b/.test(asked) ? o.spec.ram < l.vram : +(o.what.match(/([\d,]+) GB disk/)?.[1].replace(",", "") ?? 0) < l.vram)) continue;
@@ -1737,7 +2274,7 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		if (l.usd != null && (c == null || c > l.usd)) continue;
 		if (l.alone && o.start !== "alone") continue;
 		if (l.free && o.price.usd !== 0) continue;
-		if (l.tld && !lookup && o.kind === "domains" && o.spec?.tld !== l.tld) continue;
+		if (l.tld && !lookup && o.kind === "domains" && !(pay && !o.spec?.tld) && o.spec?.tld !== l.tld) continue;
 		if (o.kind === "gpus") {
 			const s = o.spec;
 			if (!s?.gpu) continue;
@@ -1749,15 +2286,29 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		if (l.open && o.kind === "models" && !o.spec?.open) continue;
 		if (o.kind === "models" && (l.sees && !o.spec?.sees?.includes(l.sees) || l.calls && !o.spec?.calls)) continue;
 		const bulk = l.n >= 1e3 && /^month/.test(o.price.unit) && k === "phone" && /\b\d{2,3},000 e-?mails/.test(o.what) && +o.what.match(/\b(\d{2,3}),000 e-?mails/)[1] * 1e3 >= l.n;
+		const m = heard ? close(heard, o) : 0;
+		let off = nothingKnown;
 		if (!bulk) {
-			if (must.some(([, yes]) => !yes.test(t))) continue;
-			if (job?.early && must.some(([, yes]) => yes === job.yes) && !job.yes.test(o.name + ". " + own[i].slice(0, 220))) continue;
+			if (must.some(([, yes]) => !yes.test(t))) off = true;
+			else if (job?.early && must.some(([, yes]) => yes === job.yes) && !job.yes.test(o.name + ". " + own[i].slice(0, 220))) off = true;
 		}
-		if (aspects.length && !aspects.every((g) => g.test(o.name + ". " + own[i].slice(0, 220)))) continue;
+		if (aspects.length && !aspects.every((g) => g.test(o.name + ". " + own[i].slice(0, 220)))) off = true;
+		if (off && m < floor()) continue;
 		if (!BY_LIMIT.has(o.kind)) {
 			if (at.size) {
 				const h = home$1(o, own[i]);
-				if (h.size && ![...h].some((x) => [...at].some((y) => sameArea(x, y)))) continue;
+				if (h.size && ![...h].some((x) => [...at].some((y) => sameArea(x, y)))) {
+					if (o.kind === "phone" && job && job.yes.test(t) && !job.no.test(o.name)) abroad.push({
+						o,
+						gaps: [],
+						s: +(o.start === "alone"),
+						c: c === void 0 ? cost(o, l).c : c,
+						fits: false,
+						near: true,
+						m: 0
+					});
+					continue;
+				}
 			}
 			if (nets.length) {
 				const h = rail(o, own[i]);
@@ -1790,10 +2341,12 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		}
 		const cover = weight ? got / weight : must.length || !terms.length || k && !job || job && job.yes.test(t) ? 1 : 0, shaped = !!job && job.yes.test(t), wrong = !!job && !bulk && job.no.test(o.name), forApp = apps.every(([, a]) => a.test(o.name + " " + (act ? o.by : own[i].slice(0, 60)))) && (!act || act.test(t + " " + (o.spec?.tools?.join(" ") ?? "").replace(/_/g, " ")));
 		const lives0 = lost ? home$1(o, own[i]) : at, seconds = l.seconds && +(o.name + " " + o.price.unit + " " + o.what).match(/(\d+)[ -]?s(?:ec(?:ond)?s?)?\b(?! (?:to|response|latency))/i)?.[1];
-		const step = !BY_LIMIT.has(o.kind) && o.kind !== "tools" && STEP.test(t) && !STEP.test(text);
+		const step = !BY_LIMIT.has(o.kind) && o.kind !== "tools" && (STEP.test(t) && !STEP.test(text) || SIDE.test(o.name) && !/\b(?:how many|counts?|number|total|codes?|metadata|schemas?|keys?|webhooks?|parameters|supported)\b/.test(asked));
 		const enough = job ? job.must || shaped ? 0 : must.length ? .3 : .7 : apps.length ? .4 : main.length > 1 ? .66 : .55;
-		const fits = k && BY_LIMIT.has(k) ? k !== "models" || !main.length || got > 0 || brands.length > 0 || slugs.length > 0 : strange > 0 && (strange >= main.length || odd) && !job && !apps.length ? false : !wrong && !step && !(k === "people" && job && !shaped) && forApp && board.every((g) => g.test(t)) && !(seconds && seconds < l.seconds) && (bulk || cover >= enough) && !(loose && !solid(i)) && !(lost && lives0.size && !norm(t).includes(lost)) && (!rarest || rarest.all.some((x) => docs[i].get(x) >= 1)) && !(appOnly && !main.some((g) => !apps.some(([q]) => q.test(g.w)) && g.all.some((x) => docs[i].get(x)))) && !(job?.placed && at.size && !home$1(o, own[i]).size);
-		if (!fits && cover < .3 && !shaped) continue;
+		const fits = !off && (k && BY_LIMIT.has(k) ? k !== "models" || !main.length || got > 0 || brands.length > 0 || slugs.length > 0 : strange > 0 && (strange >= main.length || odd) && !job && !apps.length ? false : !wrong && !step && !(k === "people" && job && !shaped) && forApp && board.every((g) => g.test(t)) && !(seconds && seconds < l.seconds) && (bulk || cover >= enough) && !(loose && !solid(i)) && !(lost && lives0.size && !norm(t).includes(lost)) && (!rarest || rarest.all.some((x) => docs[i].get(x) >= 1)) && !(appOnly && !main.some((g) => !apps.some(([q]) => q.test(g.w)) && g.all.some((x) => docs[i].get(x)))) && !(job?.placed && at.size && !home$1(o, own[i]).size));
+		if (!fits && cover < .3 && !shaped && m < floor()) continue;
+		const gaps = open(o, i);
+		if (!gaps) continue;
 		if (c === void 0) c = cost(o, l).c;
 		let s = rel * (.25 + .75 * cover);
 		if (o.up?.ok) s += 2.5;
@@ -1806,7 +2359,12 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 			if (/\b(fast|quick|small|light|tiny|low latency)\b/.test(asked) && /flash|mini|haiku|lite|nano|fast|turbo|small|instant/i.test(o.name)) s += 5;
 			if (/\bcod(e|ing|er)\b|\bprogramming\b/.test(asked)) s += /\bcode|coder|codex|devstral/i.test(o.name) ? 3 : /\bcoding|software/i.test(o.what) ? 2 : 0;
 		}
-		if (c == null) s -= 3;
+		if (c == null) s -= l.chars ? 7 : 3;
+		if (brands.length) {
+			const x = share(o);
+			if (x != null) s += x < .5 ? -8 : x < .8 ? -2 : x <= 1.1 ? 1 : 0;
+			if (x != null && brands.some((y) => MAKER[y.b]?.test(o.by)) && x <= 1.1) s += 1;
+		}
 		if (!BY_LIMIT.has(o.kind)) {
 			if (js) s += /static html only|no javascript|without javascript/i.test(own[i]) ? -9 : /javascript|js-heavy|dynamic|real browser|headless/i.test(t) ? 4 : 0;
 			if (soft && o.price.usd === 0) s += 4;
@@ -1846,22 +2404,52 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		}
 		rows.push({
 			o,
+			i,
 			s,
-			c,
-			fits
+			c: l.per ? cost(o, l).c : c,
+			fits,
+			m,
+			gaps,
+			named: !!job && job.yes.test(o.name),
+			off,
+			wrong,
+			step,
+			cover,
+			inName,
+			exactly1,
+			flip: turned ? turned(o.name) : 0
 		});
-		rows.at(-1).near = !(job?.early && wrong) && !(loose && strange > 0) && (!rarest || cover >= .5 && (main.length < 2 || main.filter((t) => t.all.some((x) => docs[i].get(x) >= 1)).length > 1) && rarest.all.some((x) => ix.names[i].has(x)));
+		rows.at(-1).near = !off && !gaps.length && !(job?.early && wrong) && !(loose && strange > 0) && (!rarest || cover >= .5 && (main.length < 2 || main.filter((t) => t.all.some((x) => docs[i].get(x) >= 1)).length > 1) && rarest.all.some((x) => ix.names[i].has(x)));
 	}
-	const twin = /* @__PURE__ */ new Set(), good = rows.filter((r) => {
+	const away = !rows.some((r) => r.fits || r.near) && abroad.length > 0;
+	if (away) rows.push(...abroad);
+	const told = !job && core(said).match(/^(\p{L}+) (?:my|me|our|the|an?|this|these|some)\b/u)?.[1], rare = told && !WEAK.has(told) && !STOP.has(told) && (df.get(stem(told)) ?? 0) < n * .02 ? stem(told) : null;
+	if (heard) weigh(rows, !!job, apps.length > 0, rare && ((i) => docs[i].has(rare)), knows(parts(core(said)).filter((w) => !STOP.has(w))) ** 2, heart.size < 3);
+	debug?.push({
+		need: text,
+		k,
+		job: !!job,
+		must: !!must.length,
+		apps: apps.length,
+		loose,
+		rows
+	});
+	const twin = /* @__PURE__ */ new Set(), good = missing.length ? [] : rows.filter((r) => {
 		const id = r.o.name + r.o.by;
-		return r.fits && (BY_LIMIT.has(r.o.kind) || !twin.has(id) && twin.add(id));
-	}), close = !good.length && rows.some((r) => r.near), leaders = smart ? lead(good) : [], all = leaders.length ? leaders : close ? rows.filter((r) => r.near) : good;
-	const top = l.cheap && k !== "gpus" && k !== "domains" ? Math.max(...all.map((r) => r.s)) * .85 : -1e400, use = top > 0 ? all.filter((r) => r.s >= top) : all;
+		return (heard ? r.good : r.fits) && (BY_LIMIT.has(r.o.kind) || !twin.has(id) && twin.add(id));
+	}), close$1 = !good.length && rows.some((r) => missing.length ? r.fits : r.near), leaders = smart ? lead(good) : [], all = leaders.length ? leaders : close$1 ? rows.filter((r) => missing.length ? r.fits : r.near) : good;
+	const mixed = heard && !close$1 && !leaders.length, top = l.cheap && k !== "gpus" && k !== "domains" ? mixed && !job ? Math.max(...all.map((r) => r.v)) - .3 : Math.max(...all.map((r) => r.s)) * .85 : -1e400, use = mixed && !job ? all.filter((r) => r.v >= top) : top > 0 ? all.filter((r) => r.s >= top) : all;
 	const byPrice = k === "gpus" || k === "domains" || l.cheap;
-	if (!leaders.length) use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : (a, b) => Math.round(b.s * 10) - Math.round(a.s * 10) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.s - a.s);
-	const seen = /* @__PURE__ */ new Map(), out = [], best = use[0]?.s ?? 0, floor = byPrice || BY_LIMIT.has(k) ? -1e400 : best > 0 ? best * .55 : best - 4;
+	if (!leaders.length) use.sort(byPrice ? (a, b) => (k === "models" ? (a.o.price.unit === "call") - (b.o.price.unit === "call") : 0) || (a.c ?? 1e9) - (b.c ?? 1e9) : mixed ? (a, b) => Math.round(b.v * 250) - Math.round(a.v * 250) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.v - a.v || (a.o.id < b.o.id ? -1 : 1) : (a, b) => Math.round(b.s * 10) - Math.round(a.s * 10) || (a.c ?? 1e9) - (b.c ?? 1e9) || b.s - a.s);
+	const seen = /* @__PURE__ */ new Map(), out = [], best = use[0]?.s ?? 0, floor$1 = byPrice || BY_LIMIT.has(k) ? -1e400 : mixed ? use[0]?.v - (job ? .5 : .9) : best > 0 ? best * .55 : best - 4;
+	const said1 = (r) => !r.gaps.length && !narrow(r.o, at.size || spot || !LOCAL.test(asked)), over = use.filter((r) => (mixed ? r.v : r.s) >= floor$1), sure = over.filter(said1), taken = host && OWNED.test(host);
+	if (sure.length && sure.length < over.length) use.splice(0, over.length, ...sure, ...over.filter((r) => !said1(r)));
+	const r0 = use[0], guessed = mixed && !job && !k && r0 && (r0.m < .35 || r0.m < .66 && r0.inName < 2) && !(todo.some((a) => a.say) && !r0.gaps.length);
+	const doubt = !close$1 && over.length > 0 && !leaders.length && (!sure.length || taken || guessed);
+	if (heard && !BY_LIMIT.has(k) && !missing.length && !away && (close$1 || doubt && !taken)) use.splice(0, use.length, ...use.filter((r) => r.m >= .35 || r.named));
+	const lack = doubt && !taken ? guessed && sure.length ? "Nothing on Sundry says exactly this. These come nearest, so read what they do before you pay." : use[0]?.gaps.length ? `None of these says that it ${use[0].gaps.join(" or ")}. Ask before you pay.` : "These only cover one place or one provider. Check that it is yours." : taken ? `Somebody has owned ${host} for a long time. This is only the price of a .${l.tld} name that is still free.` : null;
 	for (const r of use) {
-		if (r.s < floor || close && out.length >= 2) break;
+		if ((mixed ? r.v : r.s) < floor$1 || close$1 && !missing.length && out.length >= 2) break;
 		const h = r.o.by + " " + where(r.o);
 		if (!BY_LIMIT.has(k) && out.some((x) => x.by === r.o.by && x.name === r.o.name)) continue;
 		if ((seen.get(h) ?? 0) >= (BY_LIMIT.has(k) ? 3 : 2)) continue;
@@ -1872,9 +2460,25 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 			cost: r.c == null ? null : +r.c.toPrecision(6),
 			per: w.say,
 			...w.rough && { from: true },
-			...w.unit && { each: true }
+			...w.unit && { each: true },
+			...(under(r.o) || r.gaps.length > 0) && { note: under(r.o) ?? "does not say that it " + r.gaps.join(" or ") }
 		});
 		if (out.length >= limit) break;
+	}
+	if (!out.length && !k && !kind && whole !== LOOK_UP && QUESTION.test(asked) && !VACANT.test(asked)) {
+		const hit = find(offers, LOOK_UP, {
+			limits: l,
+			limit: 3
+		}).offers.filter((o) => /answer/i.test(o.name + " " + o.what));
+		if (hit.length) return {
+			ask: whole,
+			kind: k,
+			limits: l,
+			found: 0,
+			offers: hit,
+			close: true,
+			note: "Nothing on Sundry is made for this question. These look answers up on the web."
+		};
 	}
 	const tight = [
 		l.alone && "no account",
@@ -1889,20 +2493,25 @@ function find(offers, text, { kind, limits, limit = 8 } = {}) {
 		deepseek: "DeepSeek"
 	}[noModel.b] ?? noModel.b[0].toUpperCase() + noModel.b.slice(1)}${noModel.v ? " " + noModel.v : ""} is on the list right now.` : l.alone && k === "gpus" ? "No GPU seller on the list lets an agent start without an account." : tight.length ? `Nothing fits with ${tight.join(" and ")}. Loosen that and ask again.` : job?.must && !k || apps.length ? "Nothing on Sundry does that yet." : "No offer matches those words. Try fewer or other words.";
 	return {
-		ask: text,
+		ask: whole,
 		kind: k,
 		limits: l,
-		found: good.length,
+		found: doubt ? 0 : good.length,
 		offers: out,
-		...close && { close: true },
-		...loose && !close && out.length && { loose: true },
+		...(close$1 || doubt) && out.length && { close: true },
+		...doubt && out.length && { note: lack },
+		...close$1 && missing.length && { note: `${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not on the list. These are the nearest.` },
+		...close$1 && away && { note: "These do not say they work in that country. Ask before you pay." },
+		...loose && !close$1 && !doubt && out.length && { loose: true },
 		...guess && { assumed: "16 GB or more" },
+		...host && !taken && out.length && { assumed: `that ${host} is still free. Look it up before you pay` },
 		...size && { assumed: `${size.gb} GB or more, about what ${size.teach ? "teaching " : ""}a ${size.b}B model needs${size.teach ? "" : " at 4 bits"}` },
 		...leaders.length && { assumed: "We do not test models. These are the priciest of the newest ones, each at its cheapest seller." },
 		...l.place && out.length && !out.some((o) => `${o.name} ${o.what} ${o.spec?.city ?? ""}`.toLowerCase().includes(l.place)) && { ask_place: l.place },
 		...why && { why }
 	};
 }
+const TILL = /(?:,|\s+(?:and|then))\s+(?:i(?:'ll| will| want to| can| would like to)? )?pay(?: for (?:it|them|that|this|both|all))? (?:with|in|by|using|via) (?:my )?([a-z]+(?: pay| transfer)?)[.!]?$/i;
 function ask(offers, text, opt = {}) {
 	const said = String(text).slice(0, 400), read = fix(said).replace(/^.{3,}?\b(?:no wait|scratch that|jk|just kidding|never ?mind|wait no)\b[,:.]?\s*(?=\S+ \S)/i, "").replace(/^(?:(?:hi|hey|so|ok)\W+)?(?:i'?m|i am|we'?re|we are) an? (?!.*?\b(?:in|near|from|looking|need|want|with|trying|after)\b[^,.;:]*[,.;:])(?:[\w-]+ ){0,3}[\w-]+[,.;:] (?=\S+ \S)/i, "");
 	if (refused(said)) return {
@@ -1918,7 +2527,8 @@ function ask(offers, text, opt = {}) {
 		}],
 		total: 0
 	};
-	const all = (opt.kind ? [read] : split(read)).map((t, i, a) => {
+	const till = paysWith(read) && read.match(TILL)?.[1];
+	const all = (opt.kind ? [read] : till ? split(read.replace(TILL, "")).map((t) => `${t} paid with ${till}`) : split(read)).map((t, i, a) => {
 		const at = i && /\bthere\b/i.test(t) && !limitsOf(t).place && a.slice(0, i).map((x) => x.match(/\b(?:to|in|near) (\p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?)/u)?.[1]).findLast(Boolean);
 		return at ? t.replace(/\bthere\b/i, "in " + at) : t;
 	}), over = all.slice(6), needs = all.slice(0, 6).map((t) => find(offers, t, opt)), first = needs.map((n) => n.offers[0]).filter(Boolean), whole = needs.length > 1 && read.match(TOTAL), budget = whole ? +(whole[1] ?? whole[2]).replace(/,/g, "") : null, total = +first.reduce((s, o) => s + (o.each ? 0 : o.cost ?? 0), 0).toPrecision(6);
@@ -1942,6 +2552,19 @@ let go = (...a) => fetch(...a);
 const through = (f) => {
 	go = f;
 };
+const CHAIN = {
+	"eip155:137": "Polygon",
+	polygon: "Polygon",
+	"eip155:42161": "Arbitrum",
+	"eip155:10": "Optimism",
+	"eip155:4663": "Robinhood Chain",
+	"eip155:56": "BNB Chain",
+	"eip155:43114": "Avalanche",
+	"eip155:1": "Ethereum",
+	"eip155:143": "Monad",
+	"eip155:196": "X Layer"
+};
+const elsewhere = (n) => CHAIN[n] ?? (/^nano/i.test(n) ? "Nano" : /84532|testnet|sepolia|devnet|EtWTRABZaYq6/i.test(n) ? "test" : "other");
 async function knock(o) {
 	const t = performance.now(), at = (/* @__PURE__ */ new Date()).toISOString(), done = (x) => ({
 		at,
@@ -1992,7 +2615,8 @@ async function knock(o) {
 		return done({
 			ok: true,
 			usd: usd > 0 ? +usd.toPrecision(6) : void 0,
-			...nets.length && { nets }
+			...nets.length && { nets },
+			...!nets.length && body?.accepts?.length && { only: elsewhere(body.accepts[0].network) }
 		});
 	} catch (e) {
 		return done({
@@ -2521,6 +3145,7 @@ const brief = (o) => ({
 		counted: o.per
 	},
 	...o.from && { can_cost_more: "This seller prices by size or length. Its own answer counts." },
+	...o.note && { note: o.note },
 	what: o.what,
 	start: o.start === "alone" ? "You can start this alone, no account. Needs " + o.how.needs + "." : "A person has to set this up first: " + o.how.needs + ".",
 	checked: o.checked,
@@ -2558,7 +3183,7 @@ function answer(need, { kind, max_price_usd, no_account, limit } = {}) {
 			].includes(n.kind) ? { offers_that_fit: n.found } : { offers_sharing_your_words: n.found },
 			...n.assumed && { assumed: n.assumed },
 			...n.loose && { loose_match: "These share your words, nothing more is known. Open one before you rely on it." },
-			...n.close && { closest_only: "Nothing fits exactly. These are the nearest." },
+			...n.close && { closest_only: n.note ?? "Nothing fits exactly. These are the nearest." },
 			...n.ask_place && { place_not_confirmed: n.ask_place },
 			...n.refused && { refused: true },
 			...n.why && { why_empty: n.why },
@@ -2568,7 +3193,7 @@ function answer(need, { kind, max_price_usd, no_account, limit } = {}) {
 			not_read: r.left_out,
 			ask_again_for: "Six things fit in one ask. Ask again for the ones in not_read."
 		},
-		total_for_the_first_of_each_usd: r.needs.some((n) => n.offers[0]?.cost != null) ? r.total : null,
+		total_for_the_first_of_each_usd: r.needs.some((n) => n.offers[0]?.cost != null && !n.offers[0].each) ? r.total : null,
 		...r.from && { total_can_be_higher: true },
 		...r.budget != null && {
 			budget: r.budget,
